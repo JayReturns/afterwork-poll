@@ -45,10 +45,7 @@ function countsOf(optionId: string) {
 
 <template>
   <div class="results-scroll" tabindex="0" role="region" aria-label="Vote results by date">
-    <table
-      class="results-table"
-      :style="labelVars"
-    >
+    <table class="results-table" :style="labelVars">
       <caption class="visually-hidden">
         Votes per participant and date
       </caption>

@@ -7,28 +7,27 @@ const { isDark, toggle } = useThemeToggle()
 
 <template>
   <v-app>
-    <v-app-bar color="primary" elevation="0">
+    <v-app-bar color="surface" border elevation="0">
       <v-container class="mx-auto d-flex align-center py-0">
-        <router-link to="/" class="d-flex align-center text-decoration-none text-white">
-          <v-avatar color="white" size="36" icon="mdi-calendar-check" class="mr-3" />
-          <span class="text-h6 font-weight-bold">Date Poll</span>
+        <router-link to="/" class="brand-link d-inline-flex align-center text-decoration-none">
+          <v-icon
+            icon="mdi-calendar-check"
+            color="primary"
+            size="28"
+            aria-hidden="true"
+            class="mr-3"
+          />
+          <span class="text-h6 font-weight-bold"> Date Poll </span>
         </router-link>
 
         <v-spacer />
 
-        <v-btn
-          variant="text"
-          color="white"
-          to="/"
-          prepend-icon="mdi-plus-circle-outline"
-          class="mr-1"
-        >
+        <v-btn variant="tonal" color="primary" to="/" prepend-icon="mdi-plus" class="mr-2">
           New poll
         </v-btn>
         <v-btn
           :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
           variant="text"
-          color="white"
           :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
           @click="toggle"
         />
@@ -46,3 +45,9 @@ const { isDark, toggle } = useThemeToggle()
     </v-main>
   </v-app>
 </template>
+
+<style scoped>
+.brand-link {
+  color: rgb(var(--v-theme-on-surface));
+}
+</style>
