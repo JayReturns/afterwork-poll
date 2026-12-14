@@ -71,7 +71,7 @@ onMounted(load)
 </script>
 
 <template>
-  <v-row justify="center">
+  <v-row class="justify-center">
     <v-col cols="12" md="10" lg="8">
       <p role="status" class="visually-hidden">
         {{ loading ? 'Loading poll.' : '' }}
@@ -123,10 +123,10 @@ onMounted(load)
           {{ participantCount }} {{ participantCount === 1 ? 'voter' : 'voters' }}
         </v-chip>
 
-        <h1 class="text-h4 font-weight-bold mb-2">
+        <h1 class="text-headline-large font-weight-bold mb-2">
           {{ results.poll.title }}
         </h1>
-        <p v-if="results.poll.description" class="text-body-1 text-medium-emphasis mb-6">
+        <p v-if="results.poll.description" class="text-body-large text-medium-emphasis mb-6">
           {{ results.poll.description }}
         </p>
 

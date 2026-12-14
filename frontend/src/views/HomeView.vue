@@ -88,12 +88,12 @@ async function copy(link: string, key: string) {
 </script>
 
 <template>
-  <v-row justify="center">
+  <v-row class="justify-center">
     <v-col cols="12" md="9" lg="7">
       <template v-if="!created">
         <div class="text-center mb-8">
-          <h1 class="text-h3 font-weight-bold mb-2">Create a date poll</h1>
-          <p class="text-body-1 text-medium-emphasis">
+          <h1 class="text-display-medium font-weight-bold mb-2">Create a date poll</h1>
+          <p class="text-body-large text-medium-emphasis">
             Pick a few dates, share one link, and let everyone vote.
           </p>
         </div>
@@ -126,7 +126,7 @@ async function copy(link: string, key: string) {
 
           <v-card class="mb-4">
             <v-card-text>
-              <div class="text-subtitle-1 font-weight-medium mb-2">
+              <div class="text-body-large font-weight-medium mb-2">
                 <v-icon icon="mdi-calendar-plus" aria-hidden="true" class="mr-2" />
                 Dates to vote on
               </div>
@@ -146,7 +146,7 @@ async function copy(link: string, key: string) {
                 Add date
               </v-btn>
 
-              <div v-if="dateError" class="text-body-2 text-error mt-2">
+              <div v-if="dateError" class="text-body-medium text-error mt-2">
                 {{ dateError }}
               </div>
 
@@ -164,7 +164,7 @@ async function copy(link: string, key: string) {
                   {{ formatDate(date) }}
                 </v-chip>
               </div>
-              <p v-else class="text-body-2 text-medium-emphasis mt-4 mb-0">
+              <p v-else class="text-body-medium text-medium-emphasis mt-4 mb-0">
                 No dates yet. Add the first one above.
               </p>
             </v-card-text>
@@ -189,7 +189,7 @@ async function copy(link: string, key: string) {
             <v-icon icon="mdi-cloud-upload-outline" aria-hidden="true" start />
             Create poll
           </v-btn>
-          <p class="text-body-2 text-medium-emphasis mt-4 text-center">
+          <p class="text-body-medium text-medium-emphasis mt-4 text-center">
             You will get two links: one to share with participants and one private admin link.
           </p>
         </form>
@@ -200,8 +200,8 @@ async function copy(link: string, key: string) {
           <v-avatar color="success" size="72" class="mb-4">
             <v-icon icon="mdi-check" aria-hidden="true" size="40" />
           </v-avatar>
-          <h1 class="text-h3 font-weight-bold mb-2">Poll created</h1>
-          <p class="text-body-1 text-medium-emphasis">
+          <h1 class="text-display-medium font-weight-bold mb-2">Poll created</h1>
+          <p class="text-body-large text-medium-emphasis">
             Save the admin link now — it is the only way to see results as the creator or close the
             poll.
           </p>
@@ -213,7 +213,7 @@ async function copy(link: string, key: string) {
 
         <v-card class="mb-4">
           <v-card-text>
-            <div class="text-subtitle-1 font-weight-medium mb-2">
+            <div class="text-body-large font-weight-medium mb-2">
               <v-icon icon="mdi-link-variant" aria-hidden="true" class="mr-2" />
               Share link
             </div>
@@ -235,7 +235,7 @@ async function copy(link: string, key: string) {
                 </v-btn>
               </template>
             </v-text-field>
-            <p class="text-body-2 text-medium-emphasis mb-0">
+            <p class="text-body-medium text-medium-emphasis mb-0">
               Send this link to the participants. They enter a name and vote yes / maybe / no for
               each date.
             </p>
@@ -244,7 +244,7 @@ async function copy(link: string, key: string) {
 
         <v-card class="mb-6">
           <v-card-text>
-            <div class="text-subtitle-1 font-weight-medium mb-2">
+            <div class="text-body-large font-weight-medium mb-2">
               <v-icon icon="mdi-shield-key-outline" aria-hidden="true" class="mr-2" />
               Admin link (keep private)
             </div>
@@ -266,7 +266,7 @@ async function copy(link: string, key: string) {
                 </v-btn>
               </template>
             </v-text-field>
-            <p class="text-body-2 text-medium-emphasis mb-0">
+            <p class="text-body-medium text-medium-emphasis mb-0">
               This link always shows the results and lets you close the poll.
             </p>
           </v-card-text>

@@ -17,7 +17,7 @@ const { isDark, toggle } = useThemeToggle()
             aria-hidden="true"
             class="mr-3"
           />
-          <span class="text-h6 font-weight-bold"> Date Poll </span>
+          <span class="text-title-large font-weight-bold"> Date Poll </span>
         </router-link>
 
         <v-spacer />
@@ -39,7 +39,7 @@ const { isDark, toggle } = useThemeToggle()
         <RouterView />
       </v-container>
 
-      <v-footer class="text-body-2 text-medium-emphasis" style="justify-content: center">
+      <v-footer class="text-body-medium text-medium-emphasis" style="justify-content: center">
         Date Poll — pick a date together
       </v-footer>
     </v-main>

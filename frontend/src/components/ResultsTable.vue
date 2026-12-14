@@ -102,10 +102,10 @@ function countsOf(optionId: string) {
         </tr>
       </tfoot>
     </table>
-    <p v-if="results.participants.length === 0" class="text-body-2 text-medium-emphasis mt-2">
+    <p v-if="results.participants.length === 0" class="text-body-medium text-medium-emphasis mt-2">
       No votes yet.
     </p>
-    <p v-else-if="bestOptionIds.size > 0" class="text-body-2 text-medium-emphasis mt-2">
+    <p v-else-if="bestOptionIds.size > 0" class="text-body-medium text-medium-emphasis mt-2">
       <v-icon icon="mdi-star" size="16" aria-hidden="true" />
       Highlighted column{{ bestOptionIds.size > 1 ? 's' : '' }} currently
       {{ bestOptionIds.size > 1 ? 'tie for' : 'has' }} the most yes votes.

@@ -83,7 +83,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <v-row justify="center">
+  <v-row class="justify-center">
     <v-col cols="12" md="10" lg="8">
       <p role="status" class="visually-hidden">
         {{ loading ? 'Loading poll.' : '' }}
@@ -124,10 +124,10 @@ onMounted(async () => {
           {{ poll.closed ? 'Closed' : 'Open for votes' }}
         </v-chip>
 
-        <h1 class="text-h4 font-weight-bold mb-2">
+        <h1 class="text-headline-large font-weight-bold mb-2">
           {{ poll.title }}
         </h1>
-        <p v-if="poll.description" class="text-body-1 text-medium-emphasis mb-6">
+        <p v-if="poll.description" class="text-body-large text-medium-emphasis mb-6">
           {{ poll.description }}
         </p>
 
@@ -184,7 +184,7 @@ onMounted(async () => {
             </v-card>
 
             <v-alert v-if="voteError" type="error" variant="tonal" role="alert" :text="voteError" />
-            <p class="text-body-2 text-medium-emphasis mt-4">
+            <p class="text-body-medium text-medium-emphasis mt-4">
               Results stay hidden until you vote, and each person can vote only once.
             </p>
           </form>
