@@ -1,9 +1,70 @@
 import '@mdi/font/css/materialdesignicons.css'
 
-import { createVuetify } from 'vuetify'
+import { createVuetify, type ThemeDefinition } from 'vuetify'
+
+const light: ThemeDefinition = {
+  dark: false,
+  colors: {
+    primary: '#4f46e5',
+    'primary-darken-1': '#4338ca',
+    secondary: '#0ea5e9',
+    background: '#f3f4fb',
+    surface: '#ffffff',
+    'surface-variant': '#e8eaf8',
+    'on-surface-variant': '#5b5e6b',
+    error: '#d32f2f',
+    warning: '#ef6c00',
+    success: '#2e7d32',
+  },
+}
+
+const dark: ThemeDefinition = {
+  dark: true,
+  colors: {
+    primary: '#818cf8',
+    'primary-darken-1': '#a5b4fc',
+    secondary: '#38bdf8',
+    background: '#0f1117',
+    surface: '#1a1d26',
+    'surface-variant': '#252938',
+    'on-surface-variant': '#a2a6b5',
+    error: '#f87171',
+    warning: '#fbbf24',
+    success: '#4ade80',
+  },
+}
+
+/** The stored override wins; otherwise the app follows the system. */
+function initialThemeName(): 'light' | 'dark' | 'system' {
+  try {
+    const stored = localStorage.getItem('color-scheme')
+    if (stored === 'light' || stored === 'dark') {
+      return stored
+    }
+  } catch {
+    // localStorage can be blocked; fall back to the system preference.
+  }
+  return 'system'
+}
 
 export default createVuetify({
   theme: {
-    defaultTheme: 'light',
+    defaultTheme: initialThemeName(),
+    themes: {
+      light,
+      dark,
+    },
+  },
+  defaults: {
+    VCard: {
+      rounded: 'lg',
+      elevation: 2,
+    },
+    VBtn: {
+      rounded: 'xl',
+    },
+    VChip: {
+      rounded: 'xl',
+    },
   },
 })

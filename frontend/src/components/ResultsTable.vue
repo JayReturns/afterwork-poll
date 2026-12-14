@@ -1,53 +1,225 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Answer, Results } from '@/api'
 import { formatDate } from '@/format'
 
 const props = defineProps<{ results: Results }>()
 
-const ANSWER_META: Record<Answer, { icon: string; color: string; label: string }> = {
-  yes: { icon: 'mdi-check-circle', color: 'success', label: 'Yes' },
-  maybe: { icon: 'mdi-help-circle', color: 'warning', label: 'Maybe' },
-  no: { icon: 'mdi-close-circle', color: 'error', label: 'No' },
+const ANSWER_META: Record<Answer, { icon: string; label: string }> = {
+  yes: { icon: 'mdi-check-circle', label: 'Yes' },
+  maybe: { icon: 'mdi-help-circle', label: 'Maybe' },
+  no: { icon: 'mdi-close-circle', label: 'No' },
 }
+
+const dates = computed(() => props.results.poll.dates)
+
+/** Highest yes count wins; several columns can tie. */
+const bestOptionIds = computed(() => {
+  const entries = dates.value.map((option) => ({
+    id: option.id,
+    yes: props.results.counts[option.id]?.yes ?? 0,
+  }))
+  const max = Math.max(...entries.map((entry) => entry.yes))
+  return max > 0
+    ? new Set(entries.filter((entry) => entry.yes === max).map((e) => e.id))
+    : new Set<string>()
+})
+
+/** Column labels for the stacked mobile layout, injected via CSS variables. */
+const labelVars = computed(() => {
+  const vars: Record<string, string> = {}
+  dates.value.forEach((option, index) => {
+    vars[`--label-${index + 1}`] = formatDate(option.date)
+  })
+  return vars
+})
 
 function meta(answer: Answer | undefined) {
   return ANSWER_META[answer ?? 'no']
 }
+
+function countsOf(optionId: string) {
+  return props.results.counts[optionId] ?? { yes: 0, maybe: 0, no: 0 }
+}
 </script>
 
 <template>
-  <v-table>
-    <thead>
-      <tr>
-        <th class="text-left">Participant</th>
-        <th v-for="option in props.results.poll.dates" :key="option.id" class="text-center">
-          {{ formatDate(option.date) }}
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="participant in props.results.participants" :key="participant.name">
-        <td>{{ participant.name }}</td>
-        <td v-for="option in props.results.poll.dates" :key="option.id" class="text-center">
-          <v-icon
-            :color="meta(participant.answers[option.id]).color"
-            :icon="meta(participant.answers[option.id]).icon"
-          />
-        </td>
-      </tr>
-      <tr v-if="props.results.participants.length > 0" class="font-weight-bold">
-        <td>Yes / Maybe / No</td>
-        <td v-for="option in props.results.poll.dates" :key="option.id" class="text-center">
-          {{ props.results.counts[option.id]?.yes ?? 0 }} /
-          {{ props.results.counts[option.id]?.maybe ?? 0 }} /
-          {{ props.results.counts[option.id]?.no ?? 0 }}
-        </td>
-      </tr>
-    </tbody>
-    <tfoot v-if="props.results.participants.length === 0">
-      <tr>
-        <td :colspan="props.results.poll.dates.length + 1">No votes yet.</td>
-      </tr>
-    </tfoot>
-  </v-table>
+  <div class="results-scroll" tabindex="0" role="region" aria-label="Vote results by date">
+    <table
+      class="results-table"
+      :style="labelVars"
+    >
+      <caption class="visually-hidden">
+        Votes per participant and date
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="text-left">Participant</th>
+          <th
+            v-for="option in dates"
+            :key="option.id"
+            scope="col"
+            class="text-center"
+            :class="{ 'results-best': bestOptionIds.has(option.id) }"
+          >
+            {{ formatDate(option.date) }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="participant in results.participants" :key="participant.name">
+          <th scope="row">
+            {{ participant.name }}
+          </th>
+          <td
+            v-for="option in dates"
+            :key="option.id"
+            class="text-center"
+            :class="{ 'results-best': bestOptionIds.has(option.id) }"
+          >
+            <v-icon
+              :class="{
+                'text-success': participant.answers[option.id] === 'yes',
+                'text-warning': participant.answers[option.id] === 'maybe',
+                'text-error': participant.answers[option.id] === 'no',
+              }"
+              :icon="meta(participant.answers[option.id]).icon"
+              aria-hidden="true"
+            />
+            <span class="visually-hidden">{{ meta(participant.answers[option.id]).label }}</span>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot v-if="results.participants.length > 0">
+        <tr>
+          <th scope="row">Yes / Maybe / No</th>
+          <td
+            v-for="option in dates"
+            :key="option.id"
+            class="text-center font-weight-bold"
+            :class="{ 'results-best': bestOptionIds.has(option.id) }"
+          >
+            {{ countsOf(option.id).yes }} / {{ countsOf(option.id).maybe }} /
+            {{ countsOf(option.id).no }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+    <p v-if="results.participants.length === 0" class="text-body-2 text-medium-emphasis mt-2">
+      No votes yet.
+    </p>
+    <p v-else-if="bestOptionIds.size > 0" class="text-body-2 text-medium-emphasis mt-2">
+      <v-icon icon="mdi-star" size="16" aria-hidden="true" />
+      Highlighted column{{ bestOptionIds.size > 1 ? 's' : '' }} currently
+      {{ bestOptionIds.size > 1 ? 'tie for' : 'has' }} the most yes votes.
+    </p>
+  </div>
 </template>
+
+<style scoped>
+.results-scroll {
+  container-type: inline-size;
+  overflow: auto;
+  max-inline-size: 100%;
+}
+
+.results-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.results-table th,
+.results-table td {
+  padding: 0.6rem 0.9rem;
+  border-block-end: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.results-table thead th {
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+/* Sticky participant column while scrolling horizontally. */
+.results-table tbody th,
+.results-table tfoot th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: rgb(var(--v-theme-surface));
+  text-align: start;
+  font-weight: 500;
+}
+
+.results-table tfoot th,
+.results-table tfoot td {
+  border-block-end: 0;
+}
+
+.results-best {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+/* Narrow containers (phones, side panels): stack as cards instead of
+   shrinking columns below legibility. Labels are injected per cell via
+   CSS variables; the header row is removed from the accessibility tree. */
+@container (width < 560px) {
+  .results-table,
+  .results-table tbody,
+  .results-table tr,
+  .results-table th,
+  .results-table td {
+    display: block;
+  }
+
+  .results-table thead {
+    display: none;
+  }
+
+  .results-table tr {
+    margin-block-end: 1rem;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 12px;
+    padding: 0.25rem;
+  }
+
+  .results-table tbody th,
+  .results-table tfoot th {
+    position: static;
+    background: transparent;
+    font-weight: 600;
+  }
+
+  .results-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-block-end: 0;
+  }
+
+  .results-table td::before {
+    content: var(--label-1) ': ';
+    color: rgba(var(--v-theme-on-surface), 0.6);
+  }
+
+  .results-table td:nth-of-type(2)::before {
+    content: var(--label-2) ': ';
+  }
+
+  .results-table td:nth-of-type(3)::before {
+    content: var(--label-3) ': ';
+  }
+
+  .results-table td:nth-of-type(4)::before {
+    content: var(--label-4) ': ';
+  }
+
+  .results-table td:nth-of-type(5)::before {
+    content: var(--label-5) ': ';
+  }
+
+  .results-table td:nth-of-type(6)::before {
+    content: var(--label-6) ': ';
+  }
+}
+</style>

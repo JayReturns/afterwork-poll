@@ -4,6 +4,7 @@ build/
 coverage/
 *.log
 data/
+.agents/
 .DS_Store
 .env
 .env.*
