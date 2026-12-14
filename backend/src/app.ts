@@ -1,25 +1,25 @@
 import fastify from 'fastify'
+import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
+import { openDatabase } from './db.js'
+import { registerPollRoutes } from './routes/polls.js'
 
-export interface HelloResponse {
-  message: string
-}
-
-export function buildApp() {
+export function buildApp(dbPath: string) {
   const app = fastify({
     logger: true,
   })
 
+  const db = openDatabase(dbPath)
+
   app.register(cors, {
     origin: true,
+    credentials: true,
   })
+  app.register(cookie)
+  registerPollRoutes(app, db)
 
-  app.get('/api/health', async () => {
-    return { status: 'ok' }
-  })
-
-  app.get<{ Reply: HelloResponse }>('/api/hello', async (request, reply) => {
-    return reply.send({ message: 'Hello from Fastify' })
+  app.addHook('onClose', async () => {
+    db.close()
   })
 
   return app

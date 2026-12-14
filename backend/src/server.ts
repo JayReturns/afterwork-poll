@@ -1,6 +1,6 @@
 import { buildApp } from './app.js'
 
-const app = buildApp()
+const app = buildApp(process.env.DB_PATH ?? 'data/polls.db')
 
 const port = Number(process.env.PORT ?? 3000)
 const host = process.env.HOST ?? '127.0.0.1'

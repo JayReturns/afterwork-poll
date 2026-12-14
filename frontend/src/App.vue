@@ -6,13 +6,12 @@ import { RouterView } from 'vue-router'
   <v-app>
     <v-app-bar flat>
       <v-container class="mx-auto d-flex align-center gap-4">
-        <v-avatar color="primary" icon="mdi-vuejs" />
-        <span class="text-h6">App</span>
+        <v-avatar color="primary" icon="mdi-calendar-check" />
+        <span class="text-h6">Date Poll</span>
 
         <v-spacer />
 
-        <v-btn variant="text" to="/">Home</v-btn>
-        <v-btn variant="text" to="/about">About</v-btn>
+        <v-btn variant="text" to="/"> New poll </v-btn>
       </v-container>
     </v-app-bar>
 
