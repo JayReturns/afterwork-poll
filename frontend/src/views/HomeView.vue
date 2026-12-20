@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, createPoll } from '@/api'
-import { formatDate, parseDate, toDateString } from '@/format'
+import { parseDate, toDateString } from '@/format'
 
 const { t } = useI18n()
 
@@ -28,10 +28,6 @@ const pickerDates = computed<Array<Date>>({
     dates.value = [...new Set(value.map(toDateString))].sort()
   },
 })
-
-function removeDate(date: string) {
-  dates.value = dates.value.filter((d) => d !== date)
-}
 
 function onTitleBlur() {
   titleError.value = title.value.trim().length < 1 ? t('home.titleRequired') : ''
@@ -140,21 +136,7 @@ async function copy(link: string, key: string) {
                 class="mx-auto"
               />
 
-              <div v-if="dates.length > 0" class="d-flex flex-wrap gap-2 mt-4">
-                <v-chip
-                  v-for="date in dates"
-                  :key="date"
-                  closable
-                  color="primary"
-                  variant="tonal"
-                  size="large"
-                  @click:close="removeDate(date)"
-                >
-                  <v-icon icon="mdi-calendar" aria-hidden="true" start />
-                  {{ formatDate(date) }}
-                </v-chip>
-              </div>
-              <p v-else class="text-body-medium text-medium-emphasis mt-4 mb-0">
+              <p v-if="dates.length === 0" class="text-body-medium text-medium-emphasis mt-4 mb-0">
                 {{ t('home.noDates') }}
               </p>
             </v-card-text>
