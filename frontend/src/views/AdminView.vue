@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ApiError, closePoll, getAdminResults, type Results } from '@/api'
 import ResultsTable from '@/components/ResultsTable.vue'
 
+const { t } = useI18n()
 const route = useRoute()
 const pollId = route.params.pollId as string
 const token = route.params.token as string
@@ -36,7 +38,7 @@ async function load() {
     if (err instanceof ApiError && err.status === 404) {
       notFound.value = true
     } else {
-      errorMessage.value = err instanceof ApiError ? err.message : 'Could not load the poll.'
+      errorMessage.value = err instanceof ApiError ? err.message : t('admin.loadFailed')
     }
   } finally {
     loading.value = false
@@ -51,7 +53,7 @@ async function confirmClose() {
     showCloseDialog.value = false
     await load()
   } catch (err) {
-    errorMessage.value = err instanceof ApiError ? err.message : 'Could not close the poll.'
+    errorMessage.value = err instanceof ApiError ? err.message : t('admin.closeFailed')
   } finally {
     closing.value = false
   }
@@ -63,7 +65,7 @@ async function copyPollLink() {
     copiedPollLink.value = true
     setTimeout(() => (copiedPollLink.value = false), 2000)
   } catch {
-    errorMessage.value = 'Could not copy to clipboard.'
+    errorMessage.value = t('admin.copyFailed')
   }
 }
 
@@ -74,7 +76,7 @@ onMounted(load)
   <v-row class="justify-center">
     <v-col cols="12" md="10" lg="8">
       <p role="status" class="visually-hidden">
-        {{ loading ? 'Loading poll.' : '' }}
+        {{ loading ? t('common.loadingPoll') : '' }}
       </p>
 
       <v-skeleton-loader
@@ -90,7 +92,7 @@ onMounted(load)
         variant="tonal"
         prominent
         icon="mdi-calendar-remove"
-        text="This poll does not exist. Check the admin link."
+        :text="t('admin.notFound')"
       />
 
       <v-alert
@@ -99,7 +101,7 @@ onMounted(load)
         variant="tonal"
         prominent
         icon="mdi-shield-off-outline"
-        text="This admin link is invalid. Check that you copied it fully."
+        :text="t('admin.invalidToken')"
       />
 
       <template v-else-if="results">
@@ -116,11 +118,12 @@ onMounted(load)
             size="14"
             start
           />
-          {{ results.poll.closed ? 'Closed' : 'Open for votes' }}
+          {{ results.poll.closed ? t('common.closed') : t('common.openForVotes') }}
         </v-chip>
         <v-chip variant="tonal" size="small" label color="primary" class="mb-3 ml-2">
           <v-icon icon="mdi-account-group" aria-hidden="true" size="14" start />
-          {{ participantCount }} {{ participantCount === 1 ? 'voter' : 'voters' }}
+          {{ participantCount }}
+          {{ t(participantCount === 1 ? 'admin.voter' : 'admin.voters') }}
         </v-chip>
 
         <h1 class="text-headline-large font-weight-bold mb-2">
@@ -133,7 +136,7 @@ onMounted(load)
         <v-card class="mb-4">
           <v-card-title class="d-flex align-center">
             <v-icon icon="mdi-chart-box-outline" aria-hidden="true" class="mr-2" />
-            Results
+            {{ t('common.results') }}
           </v-card-title>
           <v-card-text>
             <ResultsTable :results="results" />
@@ -143,13 +146,15 @@ onMounted(load)
         <v-card>
           <v-card-title class="d-flex align-center">
             <v-icon icon="mdi-cog-outline" aria-hidden="true" class="mr-2" />
-            Manage
+            {{ t('admin.manage') }}
           </v-card-title>
           <v-card-text class="d-flex flex-wrap gap-3">
             <v-btn
               :color="copiedPollLink ? 'success' : 'primary'"
               variant="tonal"
-              :aria-label="copiedPollLink ? 'Copied' : 'Copy the participant link'"
+              :aria-label="
+                copiedPollLink ? t('common.copied') : t('admin.copyParticipantLinkAria')
+              "
               @click="copyPollLink"
             >
               <v-icon
@@ -157,7 +162,7 @@ onMounted(load)
                 aria-hidden="true"
                 start
               />
-              {{ copiedPollLink ? 'Copied' : 'Copy participant link' }}
+              {{ copiedPollLink ? t('common.copied') : t('admin.copyParticipantLink') }}
             </v-btn>
             <v-btn
               color="error"
@@ -166,7 +171,7 @@ onMounted(load)
               @click="showCloseDialog = true"
             >
               <v-icon icon="mdi-lock" aria-hidden="true" start />
-              Close poll
+              {{ t('admin.closePoll') }}
             </v-btn>
           </v-card-text>
         </v-card>
@@ -181,16 +186,17 @@ onMounted(load)
 
         <v-dialog v-model="showCloseDialog" max-width="480">
           <v-card>
-            <v-card-title>Close this poll?</v-card-title>
+            <v-card-title>{{ t('admin.closeDialogTitle') }}</v-card-title>
             <v-card-text>
-              Once closed, no further votes are accepted and the results become visible to everyone
-              with the poll link. This cannot be undone.
+              {{ t('admin.closeDialogText') }}
             </v-card-text>
             <v-card-actions>
               <v-spacer />
-              <v-btn variant="text" @click="showCloseDialog = false"> Cancel </v-btn>
+              <v-btn variant="text" @click="showCloseDialog = false">
+                {{ t('common.cancel') }}
+              </v-btn>
               <v-btn color="error" variant="flat" :loading="closing" @click="confirmClose">
-                Close poll
+                {{ t('admin.closePoll') }}
               </v-btn>
             </v-card-actions>
           </v-card>

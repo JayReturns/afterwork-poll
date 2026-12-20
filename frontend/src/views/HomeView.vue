@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ApiError, createPoll } from '@/api'
-import { formatDate } from '@/format'
+import { formatDate, parseDate, toDateString } from '@/format'
+
+const { t } = useI18n()
 
 const title = ref('')
 const titleError = ref('')
 const description = ref('')
-const newDate = ref('')
-const dateError = ref('')
 const dates = ref<string[]>([])
 
 const submitting = ref(false)
@@ -15,31 +16,25 @@ const errorMessage = ref('')
 const created = ref<{ pollLink: string; adminLink: string } | null>(null)
 const copied = ref('')
 
-const dateRegex = /^\d{4}-\d{2}-\d{2}$/
 const canCreate = computed(() => title.value.trim().length > 0 && dates.value.length > 0)
 
-function addDate() {
-  dateError.value = ''
-  if (
-    !dateRegex.test(newDate.value) ||
-    Number.isNaN(new Date(`${newDate.value}T00:00:00`).getTime())
-  ) {
-    dateError.value = 'Pick a valid date first.'
-    return
-  }
-  if (!dates.value.includes(newDate.value)) {
-    dates.value.push(newDate.value)
-    dates.value.sort()
-  }
-  newDate.value = ''
-}
+/**
+ * Bridge between the calendar (Date objects) and the poll payload
+ * (YYYY-MM-DD strings). Clicking a day toggles it in the picker.
+ */
+const pickerDates = computed<Date[]>({
+  get: () => dates.value.map(parseDate),
+  set: (value) => {
+    dates.value = [...new Set(value.map(toDateString))].sort()
+  },
+})
 
 function removeDate(date: string) {
   dates.value = dates.value.filter((d) => d !== date)
 }
 
 function onTitleBlur() {
-  titleError.value = title.value.trim().length < 1 ? 'Please give the poll a title.' : ''
+  titleError.value = title.value.trim().length < 1 ? t('home.titleRequired') : ''
 }
 
 function onTitleInput() {
@@ -50,12 +45,12 @@ function onTitleInput() {
 
 async function submit() {
   errorMessage.value = ''
-  titleError.value = title.value.trim().length < 1 ? 'Please give the poll a title.' : ''
+  titleError.value = title.value.trim().length < 1 ? t('home.titleRequired') : ''
   if (titleError.value) {
     return
   }
   if (dates.value.length === 0) {
-    errorMessage.value = 'Add at least one date to vote on.'
+    errorMessage.value = t('home.datesRequired')
     return
   }
   submitting.value = true
@@ -70,7 +65,7 @@ async function submit() {
       adminLink: `${window.location.origin}/admin/${pollId}/${adminToken}`,
     }
   } catch (err) {
-    errorMessage.value = err instanceof ApiError ? err.message : 'Could not create the poll.'
+    errorMessage.value = err instanceof ApiError ? err.message : t('home.createFailed')
   } finally {
     submitting.value = false
   }
@@ -82,7 +77,7 @@ async function copy(link: string, key: string) {
     copied.value = key
     setTimeout(() => (copied.value = ''), 2000)
   } catch {
-    errorMessage.value = 'Could not copy to clipboard. Select the link and copy it manually.'
+    errorMessage.value = t('home.copyFailed')
   }
 }
 </script>
@@ -92,9 +87,9 @@ async function copy(link: string, key: string) {
     <v-col cols="12" md="9" lg="7">
       <template v-if="!created">
         <div class="text-center mb-8">
-          <h1 class="text-display-medium font-weight-bold mb-2">Create a date poll</h1>
+          <h1 class="text-display-medium font-weight-bold mb-2">{{ t('home.title') }}</h1>
           <p class="text-body-large text-medium-emphasis">
-            Pick a few dates, share one link, and let everyone vote.
+            {{ t('home.subtitle') }}
           </p>
         </div>
 
@@ -103,8 +98,8 @@ async function copy(link: string, key: string) {
             <v-card-text>
               <v-text-field
                 v-model="title"
-                label="What is this poll about?"
-                placeholder="e.g. Team dinner"
+                :label="t('home.titleLabel')"
+                :placeholder="t('home.titlePlaceholder')"
                 variant="outlined"
                 density="comfortable"
                 class="mb-4"
@@ -114,8 +109,8 @@ async function copy(link: string, key: string) {
               />
               <v-textarea
                 v-model="description"
-                label="Description (optional)"
-                placeholder="Anything participants should know"
+                :label="t('home.descriptionLabel')"
+                :placeholder="t('home.descriptionPlaceholder')"
                 variant="outlined"
                 density="comfortable"
                 rows="2"
@@ -128,27 +123,22 @@ async function copy(link: string, key: string) {
             <v-card-text>
               <div class="text-body-large font-weight-medium mb-2">
                 <v-icon icon="mdi-calendar-plus" aria-hidden="true" class="mr-2" />
-                Dates to vote on
+                {{ t('home.datesHeading') }}
               </div>
+              <p class="text-body-medium text-medium-emphasis mt-0 mb-2">
+                {{ t('home.datesHint') }}
+              </p>
 
-              <v-text-field
-                v-model="newDate"
-                type="date"
-                label="Add a date"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                style="max-width: 320px"
-                @keyup.enter.prevent="addDate"
+              <v-date-picker
+                v-model="pickerDates"
+                multiple
+                color="primary"
+                hide-header
+                show-adjacent-months
+                :first-day-of-week="1"
+                elevation="0"
+                class="mx-auto"
               />
-              <v-btn color="primary" variant="tonal" class="mt-3" type="button" @click="addDate">
-                <v-icon icon="mdi-plus" aria-hidden="true" start />
-                Add date
-              </v-btn>
-
-              <div v-if="dateError" class="text-body-medium text-error mt-2">
-                {{ dateError }}
-              </div>
 
               <div v-if="dates.length > 0" class="d-flex flex-wrap gap-2 mt-4">
                 <v-chip
@@ -165,7 +155,7 @@ async function copy(link: string, key: string) {
                 </v-chip>
               </div>
               <p v-else class="text-body-medium text-medium-emphasis mt-4 mb-0">
-                No dates yet. Add the first one above.
+                {{ t('home.noDates') }}
               </p>
             </v-card-text>
           </v-card>
@@ -187,10 +177,10 @@ async function copy(link: string, key: string) {
             :loading="submitting"
           >
             <v-icon icon="mdi-cloud-upload-outline" aria-hidden="true" start />
-            Create poll
+            {{ t('home.create') }}
           </v-btn>
           <p class="text-body-medium text-medium-emphasis mt-4 text-center">
-            You will get two links: one to share with participants and one private admin link.
+            {{ t('home.linksHint') }}
           </p>
         </form>
       </template>
@@ -200,44 +190,42 @@ async function copy(link: string, key: string) {
           <v-avatar color="success" size="72" class="mb-4">
             <v-icon icon="mdi-check" aria-hidden="true" size="40" />
           </v-avatar>
-          <h1 class="text-display-medium font-weight-bold mb-2">Poll created</h1>
+          <h1 class="text-display-medium font-weight-bold mb-2">{{ t('home.createdTitle') }}</h1>
           <p class="text-body-large text-medium-emphasis">
-            Save the admin link now — it is the only way to see results as the creator or close the
-            poll.
+            {{ t('home.createdHint') }}
           </p>
         </div>
 
         <v-alert type="warning" variant="tonal" class="mb-6">
-          The admin link is shown only once. If you lose it, you cannot recover it.
+          {{ t('home.adminLinkWarning') }}
         </v-alert>
 
         <v-card class="mb-4">
           <v-card-text>
             <div class="text-body-large font-weight-medium mb-2">
               <v-icon icon="mdi-link-variant" aria-hidden="true" class="mr-2" />
-              Share link
+              {{ t('home.shareLink') }}
             </div>
             <v-text-field
               :model-value="created.pollLink"
               readonly
               variant="outlined"
               density="comfortable"
-              aria-label="Poll link for participants"
+              :aria-label="t('home.pollLinkLabel')"
             >
               <template #append>
                 <v-btn
                   :color="copied === 'poll' ? 'success' : 'primary'"
                   :variant="copied === 'poll' ? 'flat' : 'tonal'"
-                  :aria-label="copied === 'poll' ? 'Copied' : 'Copy the poll link'"
+                  :aria-label="copied === 'poll' ? t('common.copied') : t('home.copyPollLink')"
                   @click="copy(created.pollLink, 'poll')"
                 >
-                  {{ copied === 'poll' ? 'Copied' : 'Copy' }}
+                  {{ copied === 'poll' ? t('common.copied') : t('common.copy') }}
                 </v-btn>
               </template>
             </v-text-field>
             <p class="text-body-medium text-medium-emphasis mb-0">
-              Send this link to the participants. They enter a name and vote yes / maybe / no for
-              each date.
+              {{ t('home.shareHint') }}
             </p>
           </v-card-text>
         </v-card>
@@ -246,28 +234,28 @@ async function copy(link: string, key: string) {
           <v-card-text>
             <div class="text-body-large font-weight-medium mb-2">
               <v-icon icon="mdi-shield-key-outline" aria-hidden="true" class="mr-2" />
-              Admin link (keep private)
+              {{ t('home.adminLink') }}
             </div>
             <v-text-field
               :model-value="created.adminLink"
               readonly
               variant="outlined"
               density="comfortable"
-              aria-label="Private admin link"
+              :aria-label="t('home.adminLinkLabel')"
             >
               <template #append>
                 <v-btn
                   :color="copied === 'admin' ? 'success' : 'primary'"
                   :variant="copied === 'admin' ? 'flat' : 'tonal'"
-                  :aria-label="copied === 'admin' ? 'Copied' : 'Copy the admin link'"
+                  :aria-label="copied === 'admin' ? t('common.copied') : t('home.copyAdminLink')"
                   @click="copy(created.adminLink, 'admin')"
                 >
-                  {{ copied === 'admin' ? 'Copied' : 'Copy' }}
+                  {{ copied === 'admin' ? t('common.copied') : t('common.copy') }}
                 </v-btn>
               </template>
             </v-text-field>
             <p class="text-body-medium text-medium-emphasis mb-0">
-              This link always shows the results and lets you close the poll.
+              {{ t('home.adminLinkHint') }}
             </p>
           </v-card-text>
         </v-card>
@@ -275,7 +263,7 @@ async function copy(link: string, key: string) {
         <div class="text-center">
           <v-btn variant="tonal" size="large" to="/">
             <v-icon icon="mdi-plus" aria-hidden="true" start />
-            Create another poll
+            {{ t('home.createAnother') }}
           </v-btn>
         </div>
       </template>

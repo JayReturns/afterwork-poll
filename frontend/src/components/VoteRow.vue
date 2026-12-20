@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Answer } from '@/api'
-import { formatDate } from '@/format'
+import { formatDate, formatDateParts } from '@/format'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   optionId: string
@@ -11,30 +15,29 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: Answer] }>()
 
-const CHOICES: { value: Answer; label: string; icon: string }[] = [
-  { value: 'yes', label: 'Yes', icon: 'mdi-check' },
-  { value: 'maybe', label: 'Maybe', icon: 'mdi-help' },
-  { value: 'no', label: 'No', icon: 'mdi-close' },
+const CHOICES: { value: Answer; labelKey: string; icon: string }[] = [
+  { value: 'yes', labelKey: 'vote.yes', icon: 'mdi-check' },
+  { value: 'maybe', labelKey: 'vote.maybe', icon: 'mdi-help' },
+  { value: 'no', labelKey: 'vote.no', icon: 'mdi-close' },
 ]
 
 function select(value: Answer) {
   emit('update:modelValue', value)
 }
 
-const parsed = new Date(`${props.date}T00:00:00`)
-const year = parsed.toLocaleDateString(undefined, { year: 'numeric' })
-const dayNumber = parsed.toLocaleDateString(undefined, { day: 'numeric' })
-const month = parsed.toLocaleDateString(undefined, { month: 'short' })
+const dateParts = computed(() => formatDateParts(props.date))
 </script>
 
 <template>
   <fieldset class="vote-row" :class="{ 'vote-row-error': props.error }">
-    <legend class="visually-hidden">Answer for {{ formatDate(props.date) }}</legend>
+    <legend class="visually-hidden">
+      {{ t('vote.answerFor', { date: formatDate(props.date) }) }}
+    </legend>
 
     <div class="vote-date">
-      <span class="vote-day">{{ dayNumber }}</span>
-      <span class="vote-month">{{ month }}</span>
-      <span class="vote-year">{{ year }}</span>
+      <span class="vote-day">{{ dateParts.day }}</span>
+      <span class="vote-month">{{ dateParts.month }}</span>
+      <span class="vote-year">{{ dateParts.year }}</span>
     </div>
 
     <div class="vote-controls">
@@ -53,7 +56,7 @@ const month = parsed.toLocaleDateString(undefined, { month: 'short' })
           @change="select(choice.value)"
         />
         <v-icon :icon="choice.icon" aria-hidden="true" size="20" />
-        {{ choice.label }}
+        {{ t(choice.labelKey) }}
       </label>
     </div>
   </fieldset>

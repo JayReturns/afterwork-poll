@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RouterView } from 'vue-router'
+import { useAppLocale } from '@/composables/useAppLocale'
 import { useThemeToggle } from '@/composables/useThemeToggle'
 
+const { t } = useI18n()
 const { isDark, toggle } = useThemeToggle()
+const { locale, locales, setLocale } = useAppLocale()
 </script>
 
 <template>
@@ -17,18 +21,30 @@ const { isDark, toggle } = useThemeToggle()
             aria-hidden="true"
             class="mr-3"
           />
-          <span class="text-title-large font-weight-bold"> Date Poll </span>
+          <span class="text-title-large font-weight-bold d-none d-sm-inline"> Date Poll </span>
         </router-link>
 
         <v-spacer />
 
         <v-btn variant="tonal" color="primary" to="/" prepend-icon="mdi-plus" class="mr-2">
-          New poll
+          {{ t('app.newPoll') }}
         </v-btn>
+        <v-select
+          :model-value="locale"
+          :items="locales"
+          item-title="title"
+          item-value="value"
+          density="compact"
+          variant="outlined"
+          hide-details
+          :aria-label="t('app.language')"
+          class="language-select mr-2"
+          @update:model-value="setLocale"
+        />
         <v-btn
           :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
           variant="text"
-          :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          :aria-label="isDark ? t('app.toLightTheme') : t('app.toDarkTheme')"
           @click="toggle"
         />
       </v-container>
@@ -40,7 +56,7 @@ const { isDark, toggle } = useThemeToggle()
       </v-container>
 
       <v-footer class="text-body-medium text-medium-emphasis" style="justify-content: center">
-        Date Poll — pick a date together
+        {{ t('app.tagline') }}
       </v-footer>
     </v-main>
   </v-app>
@@ -49,5 +65,10 @@ const { isDark, toggle } = useThemeToggle()
 <style scoped>
 .brand-link {
   color: rgb(var(--v-theme-on-surface));
+}
+
+.language-select {
+  max-width: 8.5rem;
+  flex: 0 1 auto;
 }
 </style>

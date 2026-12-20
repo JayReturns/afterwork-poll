@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Answer, Results } from '@/api'
 import { formatDate } from '@/format'
 
+const { t } = useI18n()
+
 const props = defineProps<{ results: Results }>()
 
-const ANSWER_META: Record<Answer, { icon: string; label: string }> = {
-  yes: { icon: 'mdi-check-circle', label: 'Yes' },
-  maybe: { icon: 'mdi-help-circle', label: 'Maybe' },
-  no: { icon: 'mdi-close-circle', label: 'No' },
+const ANSWER_META: Record<Answer, { icon: string; labelKey: string }> = {
+  yes: { icon: 'mdi-check-circle', labelKey: 'vote.yes' },
+  maybe: { icon: 'mdi-help-circle', labelKey: 'vote.maybe' },
+  no: { icon: 'mdi-close-circle', labelKey: 'vote.no' },
 }
 
 const dates = computed(() => props.results.poll.dates)
@@ -44,14 +47,14 @@ function countsOf(optionId: string) {
 </script>
 
 <template>
-  <div class="results-scroll" tabindex="0" role="region" aria-label="Vote results by date">
+  <div class="results-scroll" tabindex="0" role="region" :aria-label="t('results.ariaLabel')">
     <table class="results-table" :style="labelVars">
       <caption class="visually-hidden">
-        Votes per participant and date
+        {{ t('results.caption') }}
       </caption>
       <thead>
         <tr>
-          <th scope="col" class="text-left">Participant</th>
+          <th scope="col" class="text-left">{{ t('results.participant') }}</th>
           <th
             v-for="option in dates"
             :key="option.id"
@@ -83,13 +86,13 @@ function countsOf(optionId: string) {
               :icon="meta(participant.answers[option.id]).icon"
               aria-hidden="true"
             />
-            <span class="visually-hidden">{{ meta(participant.answers[option.id]).label }}</span>
+            <span class="visually-hidden">{{ t(meta(participant.answers[option.id]).labelKey) }}</span>
           </td>
         </tr>
       </tbody>
       <tfoot v-if="results.participants.length > 0">
         <tr>
-          <th scope="row">Yes / Maybe / No</th>
+          <th scope="row">{{ t('results.totals') }}</th>
           <td
             v-for="option in dates"
             :key="option.id"
@@ -103,12 +106,11 @@ function countsOf(optionId: string) {
       </tfoot>
     </table>
     <p v-if="results.participants.length === 0" class="text-body-medium text-medium-emphasis mt-2">
-      No votes yet.
+      {{ t('results.noVotes') }}
     </p>
     <p v-else-if="bestOptionIds.size > 0" class="text-body-medium text-medium-emphasis mt-2">
       <v-icon icon="mdi-star" size="16" aria-hidden="true" />
-      Highlighted column{{ bestOptionIds.size > 1 ? 's' : '' }} currently
-      {{ bestOptionIds.size > 1 ? 'tie for' : 'has' }} the most yes votes.
+      {{ t(bestOptionIds.size > 1 ? 'results.bestTie' : 'results.bestSingle') }}
     </p>
   </div>
 </template>

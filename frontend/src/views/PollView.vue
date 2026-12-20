@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
   ApiError,
@@ -13,6 +14,7 @@ import {
 import ResultsTable from '@/components/ResultsTable.vue'
 import VoteRow from '@/components/VoteRow.vue'
 
+const { t } = useI18n()
 const route = useRoute()
 const pollId = route.params.id as string
 
@@ -44,12 +46,12 @@ async function submitVote() {
   voteError.value = ''
 
   if (name.value.trim().length < 1) {
-    voteError.value = 'Please enter your name.'
+    voteError.value = t('poll.nameRequired')
     nameField.value?.focus()
     return
   }
   if (unanswered.value.length > 0) {
-    voteError.value = `Please answer every date (${unanswered.value.length} left).`
+    voteError.value = t('poll.unanswered', { count: unanswered.value.length })
     return
   }
 
@@ -59,7 +61,7 @@ async function submitVote() {
     justVoted.value = true
     results.value = await getResults(pollId)
   } catch (err) {
-    voteError.value = err instanceof ApiError ? err.message : 'Could not submit your vote.'
+    voteError.value = err instanceof ApiError ? err.message : t('poll.submitFailed')
   } finally {
     submitting.value = false
   }
@@ -74,7 +76,7 @@ onMounted(async () => {
     if (err instanceof ApiError && err.status === 404) {
       notFound.value = true
     } else {
-      loadError.value = err instanceof ApiError ? err.message : 'Could not load the poll.'
+      loadError.value = err instanceof ApiError ? err.message : t('poll.loadFailed')
     }
   } finally {
     loading.value = false
@@ -86,7 +88,7 @@ onMounted(async () => {
   <v-row class="justify-center">
     <v-col cols="12" md="10" lg="8">
       <p role="status" class="visually-hidden">
-        {{ loading ? 'Loading poll.' : '' }}
+        {{ loading ? t('common.loadingPoll') : '' }}
       </p>
 
       <v-skeleton-loader
@@ -102,7 +104,7 @@ onMounted(async () => {
         variant="tonal"
         prominent
         icon="mdi-calendar-remove"
-        text="This poll does not exist. Check the link and try again."
+        :text="t('poll.notFound')"
       />
 
       <v-alert v-else-if="loadError" type="error" variant="tonal" :text="loadError" />
@@ -121,7 +123,7 @@ onMounted(async () => {
             size="14"
             start
           />
-          {{ poll.closed ? 'Closed' : 'Open for votes' }}
+          {{ poll.closed ? t('common.closed') : t('common.openForVotes') }}
         </v-chip>
 
         <h1 class="text-headline-large font-weight-bold mb-2">
@@ -140,7 +142,7 @@ onMounted(async () => {
           icon="mdi-check-circle"
           class="mb-6"
         >
-          Thanks for voting! Your vote is final. Here are the current results:
+          {{ t('poll.votedThanks') }}
         </v-alert>
 
         <template v-if="canVote">
@@ -150,12 +152,12 @@ onMounted(async () => {
                 <v-text-field
                   ref="nameField"
                   v-model="name"
-                  label="Your name"
+                  :label="t('poll.nameLabel')"
                   variant="outlined"
                   density="comfortable"
                   autocomplete="name"
                   :error-messages="
-                    attemptedSubmit && name.trim().length < 1 ? ['Please enter your name.'] : []
+                    attemptedSubmit && name.trim().length < 1 ? [t('poll.nameRequired')] : []
                   "
                   class="mb-4"
                 />
@@ -178,14 +180,14 @@ onMounted(async () => {
                   :loading="submitting"
                 >
                   <v-icon icon="mdi-send" aria-hidden="true" start />
-                  Submit vote
+                  {{ t('poll.submit') }}
                 </v-btn>
               </v-card-actions>
             </v-card>
 
             <v-alert v-if="voteError" type="error" variant="tonal" role="alert" :text="voteError" />
             <p class="text-body-medium text-medium-emphasis mt-4">
-              Results stay hidden until you vote, and each person can vote only once.
+              {{ t('poll.hiddenHint') }}
             </p>
           </form>
         </template>
@@ -196,20 +198,20 @@ onMounted(async () => {
             type="info"
             variant="tonal"
             class="mb-6"
-            text="You have already voted in this poll, so you can see the results."
+            :text="t('poll.alreadyVoted')"
           />
           <v-alert
             v-else-if="poll.closed && !justVoted"
             type="info"
             variant="tonal"
             class="mb-6"
-            text="This poll is closed. These are the final results."
+            :text="t('poll.closedInfo')"
           />
 
           <v-card>
             <v-card-title class="d-flex align-center">
               <v-icon icon="mdi-chart-box-outline" aria-hidden="true" class="mr-2" />
-              Results
+              {{ t('common.results') }}
             </v-card-title>
             <v-card-text>
               <ResultsTable :results="results" />

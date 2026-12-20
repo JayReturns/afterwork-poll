@@ -2,6 +2,8 @@ import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 
 import { createVuetify, type ThemeDefinition } from 'vuetify'
+import { de as vuetifyDe, en as vuetifyEn } from 'vuetify/locale'
+import { initialLocale } from './i18n'
 
 const light: ThemeDefinition = {
   dark: false,
@@ -55,6 +57,11 @@ function initialThemeName(): 'light' | 'dark' | 'system' {
 }
 
 export default createVuetify({
+  locale: {
+    locale: initialLocale,
+    fallback: 'en',
+    messages: { en: vuetifyEn, de: vuetifyDe },
+  },
   theme: {
     defaultTheme: initialThemeName(),
     themes: {
