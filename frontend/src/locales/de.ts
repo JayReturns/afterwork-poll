@@ -89,7 +89,9 @@ const de: MessageSchema = {
     yes: 'Ja',
     maybe: 'Vielleicht',
     no: 'Nein',
-    answerFor: 'Antwort für {date}',
+    caption: 'Deine Stimme pro Termin',
+    date: 'Termin',
+    choiceFor: '{choice} für {date}',
   },
   results: {
     ariaLabel: 'Abstimmungsergebnisse nach Datum',

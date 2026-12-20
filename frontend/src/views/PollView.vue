@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { ApiError, castVote, getPoll, getResults } from '@/api'
 import type { Answer, Poll, Results } from '@/api'
 import ResultsTable from '@/components/ResultsTable.vue'
-import VoteRow from '@/components/VoteRow.vue'
+import VoteMatrix from '@/components/VoteMatrix.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -30,6 +30,10 @@ const unanswered = computed(
 )
 
 const canVote = computed(() => poll.value !== null && !poll.value.closed && results.value === null)
+
+function setAnswer(optionId: string, value: Answer) {
+  answers[optionId] = value
+}
 
 async function submitVote() {
   if (!poll.value) {
@@ -155,13 +159,11 @@ onMounted(async () => {
                   class="mb-4"
                 />
 
-                <VoteRow
-                  v-for="option in poll.dates"
-                  :key="option.id"
-                  :option-id="option.id"
-                  :date="option.date"
-                  v-model="answers[option.id]"
-                  :error="attemptedSubmit && answers[option.id] === undefined"
+                <VoteMatrix
+                  :options="poll.dates"
+                  :answers="answers"
+                  :show-errors="attemptedSubmit"
+                  @update:answer="setAnswer"
                 />
               </v-card-text>
               <v-card-actions class="px-4 pb-4">

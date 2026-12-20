@@ -38,14 +38,3 @@ export function toDateString(date: Date): string {
   const day = `${date.getDate()}`.padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
 }
-
-/** Splits a YYYY-MM-DD string into localized day, month and year labels. */
-export function formatDateParts(date: string): { day: string; month: string; year: string } {
-  const parsed = parseDate(date)
-  const locale = intlLocale()
-  return {
-    day: parsed.toLocaleDateString(locale, { day: 'numeric' }),
-    month: parsed.toLocaleDateString(locale, { month: 'short' }),
-    year: parsed.toLocaleDateString(locale, { year: 'numeric' }),
-  }
-}

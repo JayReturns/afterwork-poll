@@ -79,7 +79,9 @@ const en = {
     yes: 'Yes',
     maybe: 'Maybe',
     no: 'No',
-    answerFor: 'Answer for {date}',
+    caption: 'Your vote for each date',
+    date: 'Date',
+    choiceFor: '{choice} for {date}',
   },
   results: {
     ariaLabel: 'Vote results by date',
