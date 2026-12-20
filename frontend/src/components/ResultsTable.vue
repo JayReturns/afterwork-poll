@@ -50,7 +50,9 @@ function countsOf(optionId: string) {
   <div class="results-scroll" tabindex="0" role="region" :aria-label="t('results.ariaLabel')">
     <table class="results-table" :style="labelVars">
       <caption class="visually-hidden">
-        {{ t('results.caption') }}
+        {{
+          t('results.caption')
+        }}
       </caption>
       <thead>
         <tr>
@@ -86,7 +88,9 @@ function countsOf(optionId: string) {
               :icon="meta(participant.answers[option.id]).icon"
               aria-hidden="true"
             />
-            <span class="visually-hidden">{{ t(meta(participant.answers[option.id]).labelKey) }}</span>
+            <span class="visually-hidden">{{
+              t(meta(participant.answers[option.id]).labelKey)
+            }}</span>
           </td>
         </tr>
       </tbody>

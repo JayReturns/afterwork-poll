@@ -15,7 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: Answer] }>()
 
-const CHOICES: { value: Answer; labelKey: string; icon: string }[] = [
+const CHOICES: Array<{ value: Answer; labelKey: string; icon: string }> = [
   { value: 'yes', labelKey: 'vote.yes', icon: 'mdi-check' },
   { value: 'maybe', labelKey: 'vote.maybe', icon: 'mdi-help' },
   { value: 'no', labelKey: 'vote.no', icon: 'mdi-close' },

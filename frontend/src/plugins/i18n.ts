@@ -1,12 +1,13 @@
 import { createI18n } from 'vue-i18n'
 import de from '@/locales/de'
-import en, { type MessageSchema } from '@/locales/en'
+import en from '@/locales/en'
+import type { MessageSchema } from '@/locales/en'
 
 export type AppLocale = 'en' | 'de'
 
 export const STORAGE_KEY = 'locale'
 
-export const SUPPORTED_LOCALES: { value: AppLocale; title: string }[] = [
+export const SUPPORTED_LOCALES: Array<{ value: AppLocale; title: string }> = [
   { value: 'en', title: 'English' },
   { value: 'de', title: 'Deutsch' },
 ]

@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ApiError, closePoll, getAdminResults, type Results } from '@/api'
+import { ApiError, closePoll, getAdminResults } from '@/api'
+import type { Results } from '@/api'
 import ResultsTable from '@/components/ResultsTable.vue'
 
 const { t } = useI18n()
@@ -34,11 +35,11 @@ async function load() {
     } else {
       results.value = data
     }
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
       notFound.value = true
     } else {
-      errorMessage.value = err instanceof ApiError ? err.message : t('admin.loadFailed')
+      errorMessage.value = error instanceof ApiError ? error.message : t('admin.loadFailed')
     }
   } finally {
     loading.value = false
@@ -52,8 +53,8 @@ async function confirmClose() {
     await closePoll(pollId, token)
     showCloseDialog.value = false
     await load()
-  } catch (err) {
-    errorMessage.value = err instanceof ApiError ? err.message : t('admin.closeFailed')
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : t('admin.closeFailed')
   } finally {
     closing.value = false
   }
@@ -152,9 +153,7 @@ onMounted(load)
             <v-btn
               :color="copiedPollLink ? 'success' : 'primary'"
               variant="tonal"
-              :aria-label="
-                copiedPollLink ? t('common.copied') : t('admin.copyParticipantLinkAria')
-              "
+              :aria-label="copiedPollLink ? t('common.copied') : t('admin.copyParticipantLinkAria')"
               @click="copyPollLink"
             >
               <v-icon

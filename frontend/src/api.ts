@@ -10,7 +10,7 @@ export interface Poll {
   title: string
   description: string
   closed: boolean
-  dates: PollOption[]
+  dates: Array<PollOption>
 }
 
 export interface OptionCounts {
@@ -27,7 +27,7 @@ export interface Participant {
 export interface Results {
   poll: Poll
   counts: Record<string, OptionCounts>
-  participants: Participant[]
+  participants: Array<Participant>
 }
 
 export class ApiError extends Error {
@@ -40,22 +40,35 @@ export class ApiError extends Error {
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  // Headers normalizes every HeadersInit shape (including array form),
+  // which object spread would silently turn into index keys.
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   const response = await fetch(url, {
     credentials: 'same-origin',
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
+    headers,
   })
-  const body = await response.json().catch(() => null)
+  const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      (body as { error?: string } | null)?.error ?? `Request failed (${response.status})`,
-    )
+    throw new ApiError(response.status, errorMessage(body, response.status))
   }
   return body as T
+}
+
+/** Reads the server's error message out of an untyped JSON body. */
+function errorMessage(body: unknown, status: number): string {
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    'error' in body &&
+    typeof body.error === 'string'
+  ) {
+    return body.error
+  }
+  return `Request failed (${status})`
 }
 
 export interface CreatePollResponse {
@@ -63,7 +76,7 @@ export interface CreatePollResponse {
   adminToken: string
 }
 
-export function createPoll(title: string, description: string, dates: string[]) {
+export function createPoll(title: string, description: string, dates: Array<string>) {
   return api<CreatePollResponse>('/api/polls', {
     method: 'POST',
     body: JSON.stringify({ title, description, dates }),
@@ -85,11 +98,11 @@ export function castVote(pollId: string, name: string, answers: Record<string, A
 export async function getResults(pollId: string): Promise<Results | null> {
   try {
     return await api<Results>(`/api/polls/${pollId}/results`)
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 403) {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) {
       return null
     }
-    throw err
+    throw error
   }
 }
 
@@ -97,11 +110,11 @@ export async function getResults(pollId: string): Promise<Results | null> {
 export async function getAdminResults(pollId: string, token: string): Promise<Results | null> {
   try {
     return await api<Results>(`/api/admin/polls/${pollId}?token=${encodeURIComponent(token)}`)
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
       return null
     }
-    throw err
+    throw error
   }
 }
 

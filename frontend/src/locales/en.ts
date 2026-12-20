@@ -29,13 +29,11 @@ const en = {
     datesRequired: 'Add at least one date to vote on.',
     createFailed: 'Could not create the poll.',
     create: 'Create poll',
-    linksHint:
-      'You will get two links: one to share with participants and one private admin link.',
+    linksHint: 'You will get two links: one to share with participants and one private admin link.',
     createdTitle: 'Poll created',
     createdHint:
       'Save the admin link now — it is the only way to see results as the creator or close the poll.',
-    adminLinkWarning:
-      'The admin link is shown only once. If you lose it, you cannot recover it.',
+    adminLinkWarning: 'The admin link is shown only once. If you lose it, you cannot recover it.',
     shareLink: 'Share link',
     shareHint:
       'Send this link to the participants. They enter a name and vote yes / maybe / no for each date.',
@@ -51,15 +49,13 @@ const en = {
   poll: {
     notFound: 'This poll does not exist. Check the link and try again.',
     loadFailed: 'Could not load the poll.',
-    votedThanks:
-      'Thanks for voting! Your vote is final. Here are the current results:',
+    votedThanks: 'Thanks for voting! Your vote is final. Here are the current results:',
     nameLabel: 'Your name',
     nameRequired: 'Please enter your name.',
     unanswered: 'Please answer every date ({count} left).',
     submitFailed: 'Could not submit your vote.',
     submit: 'Submit vote',
-    hiddenHint:
-      'Results stay hidden until you vote, and each person can vote only once.',
+    hiddenHint: 'Results stay hidden until you vote, and each person can vote only once.',
     alreadyVoted: 'You have already voted in this poll, so you can see the results.',
     closedInfo: 'This poll is closed. These are the final results.',
   },

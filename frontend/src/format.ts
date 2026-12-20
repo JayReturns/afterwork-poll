@@ -22,7 +22,10 @@ export function formatDate(date: string): string {
  * Building from numeric fields keeps the calendar date intact in every time zone.
  */
 export function parseDate(date: string): Date {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  const [year, month, day] = date.split('-').map(Number)
+  if (year === undefined || month === undefined || day === undefined) {
+    throw new Error(`Invalid date string: ${date}`)
+  }
   return new Date(year, month - 1, day)
 }
 

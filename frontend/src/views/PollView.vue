@@ -2,15 +2,8 @@
 import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import {
-  ApiError,
-  castVote,
-  getPoll,
-  getResults,
-  type Answer,
-  type Poll,
-  type Results,
-} from '@/api'
+import { ApiError, castVote, getPoll, getResults } from '@/api'
+import type { Answer, Poll, Results } from '@/api'
 import ResultsTable from '@/components/ResultsTable.vue'
 import VoteRow from '@/components/VoteRow.vue'
 
@@ -60,8 +53,8 @@ async function submitVote() {
     await castVote(pollId, name.value.trim(), { ...answers } as Record<string, Answer>)
     justVoted.value = true
     results.value = await getResults(pollId)
-  } catch (err) {
-    voteError.value = err instanceof ApiError ? err.message : t('poll.submitFailed')
+  } catch (error) {
+    voteError.value = error instanceof ApiError ? error.message : t('poll.submitFailed')
   } finally {
     submitting.value = false
   }
@@ -72,11 +65,11 @@ onMounted(async () => {
     const response = await getPoll(pollId)
     poll.value = response.poll
     results.value = await getResults(pollId)
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
       notFound.value = true
     } else {
-      loadError.value = err instanceof ApiError ? err.message : t('poll.loadFailed')
+      loadError.value = error instanceof ApiError ? error.message : t('poll.loadFailed')
     }
   } finally {
     loading.value = false

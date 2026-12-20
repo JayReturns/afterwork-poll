@@ -71,8 +71,7 @@ const de: MessageSchema = {
   },
   admin: {
     notFound: 'Diese Umfrage existiert nicht. Überprüfe den Admin-Link.',
-    invalidToken:
-      'Dieser Admin-Link ist ungültig. Überprüfe, ob du ihn vollständig kopiert hast.',
+    invalidToken: 'Dieser Admin-Link ist ungültig. Überprüfe, ob du ihn vollständig kopiert hast.',
     loadFailed: 'Die Umfrage konnte nicht geladen werden.',
     closeFailed: 'Die Umfrage konnte nicht geschlossen werden.',
     copyFailed: 'Kopieren in die Zwischenablage nicht möglich.',

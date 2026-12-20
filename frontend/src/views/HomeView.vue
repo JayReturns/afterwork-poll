@@ -9,7 +9,7 @@ const { t } = useI18n()
 const title = ref('')
 const titleError = ref('')
 const description = ref('')
-const dates = ref<string[]>([])
+const dates = ref<Array<string>>([])
 
 const submitting = ref(false)
 const errorMessage = ref('')
@@ -22,7 +22,7 @@ const canCreate = computed(() => title.value.trim().length > 0 && dates.value.le
  * Bridge between the calendar (Date objects) and the poll payload
  * (YYYY-MM-DD strings). Clicking a day toggles it in the picker.
  */
-const pickerDates = computed<Date[]>({
+const pickerDates = computed<Array<Date>>({
   get: () => dates.value.map(parseDate),
   set: (value) => {
     dates.value = [...new Set(value.map(toDateString))].sort()
@@ -64,8 +64,8 @@ async function submit() {
       pollLink: `${window.location.origin}/poll/${pollId}`,
       adminLink: `${window.location.origin}/admin/${pollId}/${adminToken}`,
     }
-  } catch (err) {
-    errorMessage.value = err instanceof ApiError ? err.message : t('home.createFailed')
+  } catch (error) {
+    errorMessage.value = error instanceof ApiError ? error.message : t('home.createFailed')
   } finally {
     submitting.value = false
   }

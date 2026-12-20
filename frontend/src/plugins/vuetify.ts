@@ -1,7 +1,8 @@
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 
-import { createVuetify, type ThemeDefinition } from 'vuetify'
+import { createVuetify } from 'vuetify'
+import type { ThemeDefinition } from 'vuetify'
 import { de as vuetifyDe, en as vuetifyEn } from 'vuetify/locale'
 import { initialLocale } from './i18n'
 

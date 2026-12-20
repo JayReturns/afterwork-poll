@@ -9,6 +9,8 @@ import skipFormatting from 'eslint-config-prettier/flat'
 // configureVueProject({ scriptLangs: ['ts', 'tsx'] })
 // More info at https://github.com/vuejs/eslint-config-typescript/#advanced-setup
 
+const oxlintConfigs = await pluginOxlint.buildFromConfigFile('oxlint.config.ts')
+
 export default defineConfigWithVueTs(
   {
     name: 'app/files-to-lint',
@@ -20,7 +22,7 @@ export default defineConfigWithVueTs(
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
 
-  ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
+  ...oxlintConfigs,
 
   skipFormatting,
 )
