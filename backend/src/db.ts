@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { hashToken } from './validate.js'
 
 export interface PollRow {
   id: string
@@ -91,4 +92,27 @@ export function runInTransaction(db: DatabaseSync, fn: () => void): void {
     }
     throw err
   }
+}
+
+const HASHED_TOKEN_RE = /^[0-9a-f]{64}$/
+
+/**
+ * Hashes admin tokens that are still stored in plaintext (rows created
+ * before token hashing was introduced). Hashed tokens are 64 hex chars;
+ * plaintext tokens from randomId(18) are 24 base64url chars. Returns the
+ * number of migrated rows.
+ */
+export function migrateAdminTokens(db: DatabaseSync): number {
+  const rows = db
+    .prepare('SELECT id, admin_token FROM polls')
+    .all() as unknown as { id: string; admin_token: string }[]
+  const update = db.prepare('UPDATE polls SET admin_token = ? WHERE id = ?')
+  let migrated = 0
+  for (const row of rows) {
+    if (!HASHED_TOKEN_RE.test(row.admin_token)) {
+      update.run(hashToken(row.admin_token), row.id)
+      migrated += 1
+    }
+  }
+  return migrated
 }

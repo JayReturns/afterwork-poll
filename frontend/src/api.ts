@@ -109,7 +109,11 @@ export async function getResults(pollId: string): Promise<Results | null> {
 /** Returns null when the admin token is wrong (401). */
 export async function getAdminResults(pollId: string, token: string): Promise<Results | null> {
   try {
-    return await api<Results>(`/api/admin/polls/${pollId}?token=${encodeURIComponent(token)}`)
+    // The token travels in a header, never in the URL (which would leak
+    // into logs, browser history and referrer headers).
+    return await api<Results>(`/api/admin/polls/${pollId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null
@@ -121,6 +125,7 @@ export async function getAdminResults(pollId: string, token: string): Promise<Re
 export function closePoll(pollId: string, token: string) {
   return api<{ closed: boolean }>(`/api/admin/polls/${pollId}/close`, {
     method: 'POST',
-    body: JSON.stringify({ token }),
+    headers: { Authorization: `Bearer ${token}` },
+    body: '{}',
   })
 }

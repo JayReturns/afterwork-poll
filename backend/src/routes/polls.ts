@@ -1,8 +1,16 @@
 import { timingSafeEqual } from 'node:crypto'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { DatabaseSync } from 'node:sqlite'
+import type { AppConfig } from '../config.js'
 import { runInTransaction, type Answer, type OptionRow, type PollRow } from '../db.js'
-import { cleanDescription, cleanName, cleanTitle, isValidDate, randomId } from '../validate.js'
+import {
+  cleanDescription,
+  cleanName,
+  cleanTitle,
+  hashToken,
+  isValidDate,
+  randomId,
+} from '../validate.js'
 
 export interface PollOptionDto {
   id: string
@@ -29,6 +37,16 @@ export function tokenMatches(a: string, b: string): boolean {
   const bufA = Buffer.from(a)
   const bufB = Buffer.from(b)
   return bufA.length === bufB.length && timingSafeEqual(bufA, bufB)
+}
+
+/** Reads the admin token from the Authorization: Bearer header. */
+function bearerToken(request: FastifyRequest): string | null {
+  const header = request.headers.authorization
+  if (typeof header !== 'string') {
+    return null
+  }
+  const [scheme, value] = header.split(' ')
+  return scheme?.toLowerCase() === 'bearer' && value ? value : null
 }
 
 function getPoll(db: DatabaseSync, id: string): PollRow | undefined {
@@ -84,48 +102,54 @@ function votedCookieName(pollId: string): string {
   return `voted_${pollId}`
 }
 
-export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync) {
-  app.post<{ Body: unknown }>('/api/polls', async (request, reply) => {
-    const body = request.body as Record<string, unknown> | null
-    const title = cleanTitle(body?.title)
-    const description = cleanDescription(body?.description)
-    const rawDates = body?.dates
+export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync, config: AppConfig) {
+  app.post<{ Body: unknown }>(
+    '/api/polls',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const body = request.body as Record<string, unknown> | null
+      const title = cleanTitle(body?.title)
+      const description = cleanDescription(body?.description)
+      const rawDates = body?.dates
 
-    if (!title) {
-      return reply.code(400).send({ error: 'A title (1-200 characters) is required.' })
-    }
-    if (!Array.isArray(rawDates) || rawDates.length < 1 || rawDates.length > MAX_DATES) {
-      return reply.code(400).send({ error: `Provide between 1 and ${MAX_DATES} dates.` })
-    }
-    const uniqueDates = [...new Set(rawDates)]
-    if (uniqueDates.length !== rawDates.length) {
-      return reply.code(400).send({ error: 'Dates must be unique.' })
-    }
-    if (!uniqueDates.every(isValidDate)) {
-      return reply.code(400).send({ error: 'Each date must be a valid date in YYYY-MM-DD format.' })
-    }
-    uniqueDates.sort()
+      if (!title) {
+        return reply.code(400).send({ error: 'A title (1-200 characters) is required.' })
+      }
+      if (!Array.isArray(rawDates) || rawDates.length < 1 || rawDates.length > MAX_DATES) {
+        return reply.code(400).send({ error: `Provide between 1 and ${MAX_DATES} dates.` })
+      }
+      const uniqueDates = [...new Set(rawDates)]
+      if (uniqueDates.length !== rawDates.length) {
+        return reply.code(400).send({ error: 'Dates must be unique.' })
+      }
+      if (!uniqueDates.every(isValidDate)) {
+        return reply.code(400).send({ error: 'Each date must be a valid date in YYYY-MM-DD format.' })
+      }
+      uniqueDates.sort()
 
-    const pollId = randomId(9)
-    const adminToken = randomId(18)
-    const now = new Date().toISOString()
+      const pollId = randomId(9)
+      const adminToken = randomId(18)
+      const now = new Date().toISOString()
 
-    const createPoll = () =>
-      runInTransaction(db, () => {
-        db.prepare(
-          'INSERT INTO polls (id, admin_token, title, description, closed, created_at) VALUES (?, ?, ?, ?, 0, ?)',
-        ).run(pollId, adminToken, title, description, now)
-        const insertOption = db.prepare(
-          'INSERT INTO options (id, poll_id, date, position) VALUES (?, ?, ?, ?)',
-        )
-        uniqueDates.forEach((date, position) => {
-          insertOption.run(randomId(9), pollId, date, position)
+      const createPoll = () =>
+        runInTransaction(db, () => {
+          db.prepare(
+            'INSERT INTO polls (id, admin_token, title, description, closed, created_at) VALUES (?, ?, ?, ?, 0, ?)',
+          ).run(pollId, hashToken(adminToken), title, description, now)
+          const insertOption = db.prepare(
+            'INSERT INTO options (id, poll_id, date, position) VALUES (?, ?, ?, ?)',
+          )
+          uniqueDates.forEach((date, position) => {
+            insertOption.run(randomId(9), pollId, date, position)
+          })
         })
-      })
-    createPoll()
+      createPoll()
 
-    return reply.code(201).send({ pollId, adminToken })
-  })
+      // Audit event; the plaintext token is returned once and never logged.
+      request.log.info({ pollId }, 'poll created')
+      return reply.code(201).send({ pollId, adminToken })
+    },
+  )
 
   app.get<{ Params: { id: string } }>('/api/polls/:id', async (request, reply) => {
     const poll = getPoll(db, request.params.id)
@@ -137,6 +161,7 @@ export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync) {
 
   app.post<{ Params: { id: string }; Body: unknown }>(
     '/api/polls/:id/votes',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     async (request, reply) => {
       const poll = getPoll(db, request.params.id)
       if (!poll) {
@@ -193,10 +218,14 @@ export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync) {
         throw err
       }
 
+      // Audit event without the participant name (data minimization).
+      request.log.info({ pollId: poll.id, voteId }, 'vote cast')
       reply.setCookie(votedCookieName(poll.id), voteId, {
         path: '/',
         sameSite: 'lax',
         httpOnly: true,
+        secure: config.cookieSecure,
+        maxAge: 60 * 60 * 24 * 365,
       })
       return reply.code(201).send({ voteId })
     },
@@ -216,23 +245,26 @@ export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync) {
   })
 
   function requireAdmin(
+    request: FastifyRequest,
     pollId: string,
-    token: unknown,
   ): { poll: PollRow } | { reply: { code: number; body: { error: string } } } {
     const poll = getPoll(db, pollId)
     if (!poll) {
       return { reply: { code: 404, body: { error: 'Poll not found.' } } }
     }
-    if (typeof token !== 'string' || !tokenMatches(token, poll.admin_token)) {
+    const token = bearerToken(request)
+    if (token === null || !tokenMatches(hashToken(token), poll.admin_token)) {
+      request.log.warn({ pollId, ip: request.ip }, 'admin authentication failed')
       return { reply: { code: 401, body: { error: 'Invalid admin token.' } } }
     }
     return { poll }
   }
 
-  app.get<{ Params: { id: string }; Querystring: { token?: string } }>(
+  app.get<{ Params: { id: string } }>(
     '/api/admin/polls/:id',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     async (request, reply) => {
-      const result = requireAdmin(request.params.id, request.query?.token)
+      const result = requireAdmin(request, request.params.id)
       if ('reply' in result) {
         return reply.code(result.reply.code).send(result.reply.body)
       }
@@ -240,15 +272,16 @@ export function registerPollRoutes(app: FastifyInstance, db: DatabaseSync) {
     },
   )
 
-  app.post<{ Params: { id: string }; Body: unknown }>(
+  app.post<{ Params: { id: string } }>(
     '/api/admin/polls/:id/close',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     async (request, reply) => {
-      const body = request.body as Record<string, unknown> | null
-      const result = requireAdmin(request.params.id, body?.token)
+      const result = requireAdmin(request, request.params.id)
       if ('reply' in result) {
         return reply.code(result.reply.code).send(result.reply.body)
       }
       db.prepare('UPDATE polls SET closed = 1 WHERE id = ?').run(result.poll.id)
+      request.log.info({ pollId: result.poll.id, ip: request.ip }, 'poll closed')
       return { closed: true }
     },
   )

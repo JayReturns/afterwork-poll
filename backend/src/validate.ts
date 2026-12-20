@@ -1,10 +1,19 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 /** URL-safe random id (no underscores/dashes ambiguity). */
 export function randomId(bytes = 12): string {
   return randomBytes(bytes)
     .toString('base64url')
     .replace(/[-_]/g, (c) => (c === '-' ? 'a' : 'b'))
+}
+
+/**
+ * SHA-256 hex digest of an admin token. Tokens have ~144 bits of entropy,
+ * so a plain hash is sufficient to protect them at rest against database
+ * leaks; the original token is only ever shown once at poll creation.
+ */
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
