@@ -15,6 +15,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@fontsource-variable/roboto": "^5.3.1",
     "@mdi/font": "^7.4.47",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",

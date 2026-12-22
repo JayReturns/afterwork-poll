@@ -108,7 +108,6 @@ async function confirmClose() {
         v-model="search"
         :label="t('adminOverview.searchLabel')"
         :placeholder="t('adminOverview.searchPlaceholder')"
-        variant="outlined"
         density="comfortable"
         prepend-inner-icon="mdi-magnify"
         clearable
@@ -155,7 +154,7 @@ async function confirmClose() {
               {{ poll.description }}
             </v-card-subtitle>
             <template #append>
-              <v-chip :color="poll.closed ? 'grey' : 'success'" variant="tonal" size="small" label>
+              <v-chip :color="poll.closed ? undefined : 'success'" size="small">
                 <v-icon
                   :icon="poll.closed ? 'mdi-lock' : 'mdi-circle-small'"
                   aria-hidden="true"
@@ -285,9 +284,9 @@ async function confirmClose() {
 
 .poll-id {
   padding: 0.1rem 0.45rem;
-  border-radius: 6px;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface-variant));
   font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgb(var(--v-theme-on-surface-variant));
 }
 </style>

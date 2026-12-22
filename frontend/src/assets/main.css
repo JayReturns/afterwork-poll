@@ -12,6 +12,11 @@
   &:has(> head > meta[name='color-scheme'][content='light']) {
     color-scheme: light;
   }
+
+  /* MD3 typeface: Roboto (self-hosted via @fontsource-variable/roboto).
+     Vuetify's base and typography styles consume these two hooks. */
+  --v-font-body: 'Roboto Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --v-font-heading: 'Roboto Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 body {
@@ -28,18 +33,6 @@ h3 {
 p,
 li {
   text-wrap: pretty;
-}
-
-.v-application {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  letter-spacing: 0.1px;
 }
 
 /* Hides content visually but keeps it in the accessibility tree. */

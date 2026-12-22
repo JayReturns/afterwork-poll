@@ -96,7 +96,6 @@ async function copy(link: string, key: string) {
                 v-model="title"
                 :label="t('home.titleLabel')"
                 :placeholder="t('home.titlePlaceholder')"
-                variant="outlined"
                 density="comfortable"
                 class="mb-4"
                 :error-messages="titleError ? [titleError] : []"
@@ -107,7 +106,6 @@ async function copy(link: string, key: string) {
                 v-model="description"
                 :label="t('home.descriptionLabel')"
                 :placeholder="t('home.descriptionPlaceholder')"
-                variant="outlined"
                 density="comfortable"
                 rows="2"
                 auto-grow
@@ -115,32 +113,28 @@ async function copy(link: string, key: string) {
             </v-card-text>
           </v-card>
 
-          <v-card class="mb-4">
-            <v-card-text>
-              <div class="text-body-large font-weight-medium mb-2">
-                <v-icon icon="mdi-calendar-plus" aria-hidden="true" class="mr-2" />
-                {{ t('home.datesHeading') }}
-              </div>
-              <p class="text-body-medium text-medium-emphasis mt-0 mb-2">
-                {{ t('home.datesHint') }}
-              </p>
+          <div class="mb-2 text-title-medium">
+            <v-icon icon="mdi-calendar-plus" aria-hidden="true" class="mr-2" />
+            {{ t('home.datesHeading') }}
+          </div>
+          <p class="mt-0 mb-4 text-body-medium text-medium-emphasis">
+            {{ t('home.datesHint') }}
+          </p>
 
-              <v-date-picker
-                v-model="pickerDates"
-                multiple
-                color="primary"
-                hide-header
-                show-adjacent-months
-                :first-day-of-week="1"
-                elevation="0"
-                class="mx-auto"
-              />
+          <!-- Standalone picker: the md3 blueprint styles it as an elevated,
+               rounded MD3 date-picker panel, so it needs no card wrapper. -->
+          <v-date-picker
+            v-model="pickerDates"
+            multiple
+            hide-header
+            show-adjacent-months
+            :first-day-of-week="1"
+            class="mx-auto mb-4"
+          />
 
-              <p v-if="dates.length === 0" class="text-body-medium text-medium-emphasis mt-4 mb-0">
-                {{ t('home.noDates') }}
-              </p>
-            </v-card-text>
-          </v-card>
+          <p v-if="dates.length === 0" class="mt-0 mb-4 text-body-medium text-medium-emphasis">
+            {{ t('home.noDates') }}
+          </p>
 
           <v-alert
             v-if="errorMessage"
@@ -150,14 +144,7 @@ async function copy(link: string, key: string) {
             :text="errorMessage"
           />
 
-          <v-btn
-            type="submit"
-            color="primary"
-            size="x-large"
-            block
-            :disabled="!canCreate"
-            :loading="submitting"
-          >
+          <v-btn type="submit" size="x-large" block :disabled="!canCreate" :loading="submitting">
             <v-icon icon="mdi-cloud-upload-outline" aria-hidden="true" start />
             {{ t('home.create') }}
           </v-btn>
@@ -184,14 +171,13 @@ async function copy(link: string, key: string) {
 
         <v-card class="mb-4">
           <v-card-text>
-            <div class="text-body-large font-weight-medium mb-2">
+            <div class="mb-2 text-title-medium">
               <v-icon icon="mdi-link-variant" aria-hidden="true" class="mr-2" />
               {{ t('home.shareLink') }}
             </div>
             <v-text-field
               :model-value="created.pollLink"
               readonly
-              variant="outlined"
               density="comfortable"
               :aria-label="t('home.pollLinkLabel')"
             >
@@ -214,14 +200,13 @@ async function copy(link: string, key: string) {
 
         <v-card class="mb-6">
           <v-card-text>
-            <div class="text-body-large font-weight-medium mb-2">
+            <div class="mb-2 text-title-medium">
               <v-icon icon="mdi-shield-key-outline" aria-hidden="true" class="mr-2" />
               {{ t('home.adminLink') }}
             </div>
             <v-text-field
               :model-value="created.adminLink"
               readonly
-              variant="outlined"
               density="comfortable"
               :aria-label="t('home.adminLinkLabel')"
             >

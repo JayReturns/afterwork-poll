@@ -107,13 +107,7 @@ onMounted(async () => {
       <v-alert v-else-if="loadError" type="error" variant="tonal" :text="loadError" />
 
       <template v-else-if="poll">
-        <v-chip
-          :color="poll.closed ? 'grey' : 'success'"
-          variant="tonal"
-          size="small"
-          label
-          class="mb-3"
-        >
+        <v-chip :color="poll.closed ? undefined : 'success'" size="small" class="mb-3">
           <v-icon
             :icon="poll.closed ? 'mdi-lock' : 'mdi-circle-small'"
             aria-hidden="true"
@@ -150,7 +144,6 @@ onMounted(async () => {
                   ref="nameField"
                   v-model="name"
                   :label="t('poll.nameLabel')"
-                  variant="outlined"
                   density="comfortable"
                   autocomplete="name"
                   :error-messages="
@@ -167,13 +160,7 @@ onMounted(async () => {
                 />
               </v-card-text>
               <v-card-actions class="px-4 pb-4">
-                <v-btn
-                  type="submit"
-                  color="primary"
-                  size="large"
-                  min-width="200"
-                  :loading="submitting"
-                >
+                <v-btn type="submit" size="large" min-width="200" :loading="submitting">
                   <v-icon icon="mdi-send" aria-hidden="true" start />
                   {{ t('poll.submit') }}
                 </v-btn>

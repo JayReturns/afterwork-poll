@@ -99,12 +99,12 @@ function isUnanswered(optionId: string): boolean {
 .vote-matrix th,
 .vote-matrix td {
   padding: 0.5rem 0.75rem;
-  border-block-end: 1px solid rgba(128, 128, 128, 0.25);
+  border-block-end: 1px solid rgb(var(--v-theme-outline-variant));
 }
 
 .vote-matrix thead th {
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: rgb(var(--v-theme-on-surface-variant));
   text-align: center;
   white-space: nowrap;
 }
@@ -147,18 +147,19 @@ function isUnanswered(optionId: string): boolean {
   justify-content: center;
   min-inline-size: 44px;
   min-block-size: 44px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
-  border-radius: 10px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  border: 1px solid rgb(var(--v-theme-outline));
+  border-radius: 8px;
+  color: rgb(var(--v-theme-on-surface-variant));
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    background-color 0.15s cubic-bezier(0.2, 0, 0, 1),
+    color 0.15s cubic-bezier(0.2, 0, 0, 1),
+    border-color 0.15s cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* MD3 hover state layer, using Vuetify's own opacity token. */
 .vote-option:hover {
-  border-color: rgba(var(--v-theme-on-surface), 0.45);
+  background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity));
 }
 
 .vote-option:focus-within {
@@ -166,22 +167,23 @@ function isUnanswered(optionId: string): boolean {
   outline-offset: 2px;
 }
 
+/* Checked segments use the MD3 container/on-container role pairs. */
 .vote-option-yes:has(input:checked) {
-  background: rgb(var(--v-theme-success));
-  border-color: rgb(var(--v-theme-success));
-  color: white;
+  background: rgb(var(--v-theme-success-container));
+  border-color: rgb(var(--v-theme-success-container));
+  color: rgb(var(--v-theme-on-success-container));
 }
 
 .vote-option-maybe:has(input:checked) {
-  background: rgb(var(--v-theme-warning));
-  border-color: rgb(var(--v-theme-warning));
-  color: rgba(0, 0, 0, 0.85);
+  background: rgb(var(--v-theme-warning-container));
+  border-color: rgb(var(--v-theme-warning-container));
+  color: rgb(var(--v-theme-on-warning-container));
 }
 
 .vote-option-no:has(input:checked) {
-  background: rgb(var(--v-theme-error));
-  border-color: rgb(var(--v-theme-error));
-  color: white;
+  background: rgb(var(--v-theme-error-container));
+  border-color: rgb(var(--v-theme-error-container));
+  color: rgb(var(--v-theme-on-error-container));
 }
 
 /* Unanswered rows after a submit attempt: bar + color, not color alone. */

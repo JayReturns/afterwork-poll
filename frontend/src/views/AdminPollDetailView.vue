@@ -104,13 +104,7 @@ onMounted(load)
       />
 
       <template v-else-if="results">
-        <v-chip
-          :color="results.poll.closed ? 'grey' : 'success'"
-          variant="tonal"
-          size="small"
-          label
-          class="mb-3"
-        >
+        <v-chip :color="results.poll.closed ? undefined : 'success'" size="small" class="mb-3">
           <v-icon
             :icon="results.poll.closed ? 'mdi-lock' : 'mdi-circle-small'"
             aria-hidden="true"
@@ -119,7 +113,7 @@ onMounted(load)
           />
           {{ results.poll.closed ? t('common.closed') : t('common.openForVotes') }}
         </v-chip>
-        <v-chip variant="tonal" size="small" label color="primary" class="mb-3 ml-2">
+        <v-chip size="small" color="primary" class="mb-3 ml-2">
           <v-icon icon="mdi-account-group" aria-hidden="true" size="14" start />
           {{ participantCount }}
           {{ t(participantCount === 1 ? 'admin.voter' : 'admin.voters') }}
@@ -149,7 +143,6 @@ onMounted(load)
             <v-text-field
               :model-value="voteLink"
               readonly
-              variant="outlined"
               density="comfortable"
               :label="t('adminOverview.voteLinkLabel')"
               class="mb-4"
@@ -170,7 +163,6 @@ onMounted(load)
             <v-text-field
               :model-value="adminLink"
               readonly
-              variant="outlined"
               density="comfortable"
               :label="t('adminOverview.adminLinkLabel')"
             >

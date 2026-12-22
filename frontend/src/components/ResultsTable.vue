@@ -135,12 +135,12 @@ function countsOf(optionId: string) {
 .results-table th,
 .results-table td {
   padding: 0.6rem 0.9rem;
-  border-block-end: 1px solid rgba(128, 128, 128, 0.25);
+  border-block-end: 1px solid rgb(var(--v-theme-outline-variant));
 }
 
 .results-table thead th {
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: rgb(var(--v-theme-on-surface-variant));
 }
 
 /* Sticky participant column while scrolling horizontally. */
@@ -181,8 +181,8 @@ function countsOf(optionId: string) {
 
   .results-table tr {
     margin-block-end: 1rem;
-    border: 1px solid rgba(128, 128, 128, 0.3);
-    border-radius: 12px;
+    border: 1px solid rgb(var(--v-theme-outline-variant));
+    border-radius: 8px;
     padding: 0.25rem;
   }
 
@@ -202,7 +202,7 @@ function countsOf(optionId: string) {
 
   .results-table td::before {
     content: var(--label-1) ': ';
-    color: rgba(var(--v-theme-on-surface), 0.6);
+    color: rgb(var(--v-theme-on-surface-variant));
   }
 
   .results-table td:nth-of-type(2)::before {

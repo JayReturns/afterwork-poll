@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
+import '@fontsource-variable/roboto'
 import App from './App.vue'
 import router from './router'
 import { i18n } from './plugins/i18n'

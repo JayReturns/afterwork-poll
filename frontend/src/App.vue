@@ -11,7 +11,7 @@ const { locale, locales, setLocale } = useAppLocale()
 
 <template>
   <v-app>
-    <v-app-bar color="surface" border elevation="0">
+    <v-app-bar color="surface">
       <v-container class="mx-auto d-flex align-center py-0">
         <router-link to="/" class="brand-link d-inline-flex align-center text-decoration-none">
           <v-icon
@@ -35,7 +35,6 @@ const { locale, locales, setLocale } = useAppLocale()
           item-title="title"
           item-value="value"
           density="compact"
-          variant="outlined"
           hide-details
           :aria-label="t('app.language')"
           class="language-select mr-2"
@@ -44,6 +43,7 @@ const { locale, locales, setLocale } = useAppLocale()
         <v-btn
           :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'"
           variant="text"
+          class="theme-toggle"
           :aria-label="isDark ? t('app.toLightTheme') : t('app.toDarkTheme')"
           @click="toggle"
         />
@@ -51,11 +51,11 @@ const { locale, locales, setLocale } = useAppLocale()
     </v-app-bar>
 
     <v-main>
-      <v-container class="py-8" style="max-width: 1100px">
+      <v-container class="app-container py-8">
         <RouterView />
       </v-container>
 
-      <v-footer class="text-body-medium text-medium-emphasis" style="justify-content: center">
+      <v-footer class="app-footer text-body-medium text-medium-emphasis">
         {{ t('app.tagline') }}
       </v-footer>
     </v-main>
@@ -65,6 +65,20 @@ const { locale, locales, setLocale } = useAppLocale()
 <style scoped>
 .brand-link {
   color: rgb(var(--v-theme-on-surface));
+}
+
+/* MD3 top app bar action icons use on-surface-variant. The color prop
+   cannot express on-* roles, so set it from the theme token directly. */
+.theme-toggle {
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+.app-container {
+  max-width: 1100px;
+}
+
+.app-footer {
+  justify-content: center;
 }
 
 .language-select {
