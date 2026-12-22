@@ -149,7 +149,7 @@ onMounted(load)
             <v-icon icon="mdi-cog-outline" aria-hidden="true" class="mr-2" />
             {{ t('admin.manage') }}
           </v-card-title>
-          <v-card-text class="d-flex flex-wrap gap-3">
+          <v-card-text class="d-flex flex-wrap ga-3">
             <v-btn
               :color="copiedPollLink ? 'success' : 'primary'"
               variant="tonal"

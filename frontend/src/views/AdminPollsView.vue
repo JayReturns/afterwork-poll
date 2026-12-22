@@ -113,8 +113,16 @@ async function confirmClose() {
         prepend-inner-icon="mdi-magnify"
         clearable
         hide-details
-        class="mb-4"
+        class="mb-2"
       />
+
+      <p
+        v-if="!loading && !errorMessage && polls.length > 0"
+        aria-hidden="true"
+        class="text-body-small text-medium-emphasis mb-4"
+      >
+        {{ statusText }}
+      </p>
 
       <v-skeleton-loader
         v-if="loading"
@@ -137,8 +145,8 @@ async function confirmClose() {
         </p>
 
         <v-card v-for="poll in polls" :key="poll.id" class="mb-4">
-          <v-card-item>
-            <v-card-title>
+          <v-card-item class="pb-2">
+            <v-card-title class="text-wrap">
               <router-link :to="`/admin/polls/${poll.id}`" class="poll-title-link">
                 {{ poll.title }}
               </router-link>
@@ -159,28 +167,31 @@ async function confirmClose() {
             </template>
           </v-card-item>
 
-          <v-card-text class="d-flex flex-wrap align-center gap-x-4 gap-y-1 pb-2">
-            <span class="text-body-medium">
-              <v-icon icon="mdi-account-group" aria-hidden="true" size="16" class="mr-1" />
+          <v-card-text class="d-flex flex-wrap align-center ga-4 px-4 pt-0 pb-3">
+            <span class="d-inline-flex align-center ga-1 text-body-medium">
+              <v-icon icon="mdi-account-group" aria-hidden="true" size="16" />
               {{ poll.voteCount }}
               {{ t(poll.voteCount === 1 ? 'adminOverview.vote' : 'adminOverview.votes') }}
             </span>
-            <span class="text-body-medium">
-              <v-icon icon="mdi-calendar-multiselect" aria-hidden="true" size="16" class="mr-1" />
+            <span class="d-inline-flex align-center ga-1 text-body-medium">
+              <v-icon icon="mdi-calendar-multiselect" aria-hidden="true" size="16" />
               {{ poll.optionCount }}
               {{ t(poll.optionCount === 1 ? 'adminOverview.date' : 'adminOverview.dates') }}
             </span>
-            <span class="text-body-medium text-medium-emphasis">
+            <span class="d-inline-flex align-center ga-1 text-body-medium text-medium-emphasis">
+              <v-icon icon="mdi-clock-outline" aria-hidden="true" size="16" />
               {{ t('adminOverview.created', { date: formatDateTime(poll.createdAt) }) }}
             </span>
-            <code class="text-body-small text-medium-emphasis">{{ poll.id }}</code>
+            <code class="poll-id">{{ poll.id }}</code>
           </v-card-text>
 
-          <v-card-actions class="d-flex flex-wrap gap-2 px-4 pb-4">
+          <v-divider />
+
+          <v-card-actions class="d-flex flex-wrap align-center ga-2 pa-3">
             <v-btn
               size="small"
               color="primary"
-              variant="tonal"
+              variant="flat"
               :to="`/admin/polls/${poll.id}`"
               :aria-label="`${t('common.results')}: ${poll.title}`"
             >
@@ -224,7 +235,8 @@ async function confirmClose() {
             <v-btn
               size="small"
               color="error"
-              variant="tonal"
+              variant="text"
+              class="ms-auto"
               :disabled="poll.closed"
               @click="closeTarget = poll"
             >
@@ -269,5 +281,13 @@ async function confirmClose() {
 
 .poll-title-link:hover {
   text-decoration: underline;
+}
+
+.poll-id {
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 </style>
