@@ -1,0 +1,51 @@
+# Sample Docker Compose setup for Afterwork-Poll (Date Poll).
+#
+# The app runs as a single container: the Fastify backend serves the built
+# Vue frontend and the API on port 3000, with the SQLite database on a
+# named volume mounted at /data.
+#
+# Usage from the repository root:
+#   docker compose -f docker/compose.yaml up -d
+#   docker compose -f docker/compose.yaml logs -f
+#   docker compose -f docker/compose.yaml down          # keep the data volume
+#   docker compose -f docker/compose.yaml down -v       # also delete all polls
+
+services:
+  app:
+    # Published image. To build from source instead, comment out `image:`
+    # and uncomment the `build:` section below.
+    image: ghcr.io/jayreturns/afterwork-poll:latest
+    # build:
+    #   context: ..   # repository root, where the Dockerfile lives
+    #   dockerfile: Dockerfile
+    container_name: afterwork-poll
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # The image already sets NODE_ENV=production, HOST=0.0.0.0, PORT=3000,
+      # STATIC_DIR=/app/frontend/dist and DB_PATH=/data/polls.db.
+      #
+      # This sample is plain HTTP, so the Secure cookie flag must be off;
+      # otherwise the "already voted" cookie is never stored by browsers.
+      # Set it to "true" (or remove the line) behind an HTTPS reverse proxy.
+      COOKIE_SECURE: "false"
+      # Set to "true" behind a reverse proxy so rate limits and audit logs
+      # see real client IPs from X-Forwarded-For:
+      # TRUST_PROXY: "true"
+      # Single allowed CORS origin; only needed for cross-origin API calls:
+      # CORS_ORIGIN: "https://poll.example.com"
+      # Global rate limit per client IP, requests per minute (prod default 300):
+      # RATE_LIMIT_MAX: "300"
+    volumes:
+      - poll-data:/data # SQLite database lives at /data/polls.db
+    healthcheck:
+      # /health returns { "status": "ok" } and verifies the database.
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  poll-data:
