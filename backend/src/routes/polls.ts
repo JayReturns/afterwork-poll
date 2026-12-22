@@ -49,7 +49,7 @@ function bearerToken(request: FastifyRequest): string | null {
   return scheme?.toLowerCase() === 'bearer' && value ? value : null
 }
 
-function getPoll(db: DatabaseSync, id: string): PollRow | undefined {
+export function getPoll(db: DatabaseSync, id: string): PollRow | undefined {
   return db.prepare('SELECT * FROM polls WHERE id = ?').get(id) as PollRow | undefined
 }
 
@@ -69,7 +69,7 @@ function toPollDto(poll: PollRow, options: OptionRow[]): PollDto {
   }
 }
 
-function buildResults(db: DatabaseSync, poll: PollRow): ResultsDto {
+export function buildResults(db: DatabaseSync, poll: PollRow): ResultsDto {
   const options = getOptions(db, poll.id)
   const votes = db
     .prepare('SELECT * FROM votes WHERE poll_id = ? ORDER BY created_at')

@@ -129,3 +129,38 @@ export function closePoll(pollId: string, token: string) {
     body: '{}',
   })
 }
+
+export interface AdminPollSummary {
+  id: string
+  title: string
+  description: string
+  closed: boolean
+  createdAt: string
+  optionCount: number
+  voteCount: number
+}
+
+/**
+ * Admin overview endpoints. They have no permission check yet, mirroring
+ * the backend routes under /api/admin/overview.
+ */
+export function searchOverviewPolls(search: string) {
+  const params = new URLSearchParams()
+  const trimmed = search.trim()
+  if (trimmed) {
+    params.set('search', trimmed)
+  }
+  const query = params.size > 0 ? `?${params.toString()}` : ''
+  return api<{ polls: Array<AdminPollSummary> }>(`/api/admin/overview/polls${query}`)
+}
+
+export function getOverviewPollResults(pollId: string) {
+  return api<Results>(`/api/admin/overview/polls/${pollId}/results`)
+}
+
+export function closeOverviewPoll(pollId: string) {
+  return api<{ closed: boolean }>(`/api/admin/overview/polls/${pollId}/close`, {
+    method: 'POST',
+    body: '{}',
+  })
+}

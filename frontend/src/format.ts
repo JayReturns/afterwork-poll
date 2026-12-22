@@ -38,3 +38,11 @@ export function toDateString(date: Date): string {
   const day = `${date.getDate()}`.padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
 }
+
+/** Formats an ISO timestamp for display, e.g. "Dec 22, 2026, 6:56 PM". */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(intlLocale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
