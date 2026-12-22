@@ -1,5 +1,13 @@
 # Date Poll
 
+[![CI](https://github.com/JayReturns/afterwork-poll/actions/workflows/ci.yml/badge.svg)](https://github.com/JayReturns/afterwork-poll/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/JayReturns/afterwork-poll)](https://github.com/JayReturns/afterwork-poll/blob/main/LICENSE)
+[![Docker pulls](https://ghcr-badge.elias.eu.org/shield/JayReturns/afterwork-poll/afterwork-poll)](https://github.com/JayReturns/afterwork-poll/pkgs/container/afterwork-poll)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D26-339933?logo=nodedotjs)](https://nodejs.org/)
+[![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs)](https://vuejs.org/)
+[![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify)](https://fastify.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+
 Create a poll with selectable dates, share a link, and let people vote
 yes / maybe / no for each date.
 
