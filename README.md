@@ -89,6 +89,50 @@ they answer `503` (fail closed).
 - Vuetify is configured in `frontend/src/plugins/vuetify.ts`; components are
   auto-imported by `vite-plugin-vuetify`.
 
+## Releases
+
+Every successful push to `main` creates a release without a release PR. After
+the tests pass, [semantic-release](https://semantic-release.gitbook.io/) analyzes
+commits since the last tag:
+
+| Commits | Version bump |
+| --- | --- |
+| Breaking header (`feat!:`) or `BREAKING CHANGE:` footer | Major |
+| `feat:` | Minor |
+| Anything else, including fixes, chores, and non-conventional messages | Patch |
+
+A catch-all header rule in `.releaserc.json` provides the patch fallback. A push
+containing several commits creates one release using the highest bump; commits
+from an earlier failed release are included in the next attempt.
+
+On the first run, the workflow creates a baseline tag at the current package
+version (`0.0.0`) so the first feature release is `0.1.0` rather than
+semantic-release's default `1.0.0`. The plugins then update the root
+`package.json`, `package-lock.json`, and `CHANGELOG.md`, and commit them directly
+to `main` as `chore(release): <version> [skip ci]`. The workflow tags that bot
+commit as `vX.Y.Z`, creates a GitHub release, and builds the Docker image from
+the same commit as `X.Y.Z`, `latest`, and its commit SHA.
+
+The small `release/update-git-head.mjs` hook is still required: semantic-release
+captures the tag target before its prepare plugins run, so the hook updates it
+to the bot commit created by `@semantic-release/git`. The workflow verifies the
+tag target before publishing. `[skip ci]` prevents another release run.
+
+Release notes use the Conventional Commits preset. Hidden commit types and
+non-conventional messages can produce a version heading without individual
+bullets, although they still trigger the configured patch release.
+
+The root package version is the single application version shown in the footer;
+the private frontend/backend workspace versions stay at `0.0.0`. Local builds
+use the root package version. Override it with `APP_VERSION=1.2.3 npm run build`
+or `docker build --build-arg APP_VERSION=1.2.3 .`. Manual workflow runs publish
+`<version>-dev.<short-sha>` without creating a release. Release tooling requires
+Node.js 26.13 or newer.
+
+After each release, run `git pull` before making another local commit so your
+next push includes the bot's release commit. GitHub Actions needs permission to
+push directly to `main`; if branch protection blocks the bot, the release fails.
+
 ## Production
 
 Build both workspaces, then run the backend — it serves the built frontend

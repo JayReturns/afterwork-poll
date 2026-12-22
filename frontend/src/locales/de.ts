@@ -3,6 +3,7 @@ import type { MessageSchema } from './en'
 const de: MessageSchema = {
   app: {
     tagline: 'Date Poll — gemeinsam einen Termin finden',
+    version: 'Version {version}',
     newPoll: 'Neue Umfrage',
     language: 'Sprache',
     toLightTheme: 'Zum hellen Design wechseln',

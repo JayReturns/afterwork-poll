@@ -3,12 +3,13 @@
 # ---- Frontend build ----
 FROM node:26-alpine AS frontend-build
 WORKDIR /app
+ARG APP_VERSION
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package.json
 COPY backend/package.json backend/package.json
 RUN npm ci
 COPY frontend/ frontend/
-RUN npm run build --workspace frontend
+RUN APP_VERSION="${APP_VERSION}" npm run build --workspace frontend
 
 # ---- Backend bundle (single file, no node_modules needed at runtime) ----
 FROM node:26-alpine AS backend-build

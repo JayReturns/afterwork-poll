@@ -25,17 +25,107 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  release:
+    name: Semantic release
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bootstrap version history
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if ! git tag --list 'v[0-9]*' | grep -q .; then
+            version=$(node -p "require('./package.json').version")
+            git tag "v${version}" "$BEFORE_SHA"
+            git push origin "v${version}"
+          fi
+
+      - name: Run semantic-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: npx --no-install semantic-release
+
+      - name: Verify release
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          sha=$(git rev-parse HEAD)
+          tag="v${version}"
+          if ! git rev-parse --verify "$tag" >/dev/null 2>&1; then
+            echo "Release tag $tag was not created" >&2
+            exit 1
+          fi
+          tag_sha=$(git rev-parse "$tag^{}")
+          if [ "$tag_sha" != "$sha" ]; then
+            echo "Release tag $tag does not point to the bot commit" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
   publish:
     name: Build and push image
-    needs: test
+    needs: [test, release]
     # Only publish from the main branch or manual runs, never from PRs
-    if: github.event_name != 'pull_request'
+    if: >-
+      always() &&
+      needs.test.result == 'success' &&
+      github.event_name != 'pull_request' &&
+      (needs.release.result == 'success' || needs.release.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.sha || github.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - id: version
+        env:
+          RELEASE_VERSION: ${{ needs.release.outputs.version }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          if [ -n "$RELEASE_VERSION" ]; then
+            version="$RELEASE_VERSION"
+            sha="$RELEASE_SHA"
+          else
+            sha="$GITHUB_SHA"
+            package_version=$(node -p "require('./package.json').version")
+            version="${package_version}-dev.${sha::7}"
+          fi
+          if [ -z "$version" ] || [ -z "$sha" ]; then
+            echo "Could not determine application version or commit" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${sha::7}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
@@ -52,7 +142,11 @@ jobs:
           images: ghcr.io/jayreturns/afterwork-poll
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
+            type=raw,value=sha-${{ steps.version.outputs.short_sha }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ needs.release.outputs.version != '' }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.version.outputs.sha }}
 
       - uses: docker/build-push-action@v7
         with:
@@ -61,5 +155,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

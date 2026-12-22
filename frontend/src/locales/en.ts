@@ -1,6 +1,7 @@
 const en = {
   app: {
     tagline: 'Date Poll — pick a date together',
+    version: 'Version {version}',
     newPoll: 'New poll',
     language: 'Language',
     toLightTheme: 'Switch to light theme',

@@ -10,6 +10,7 @@ const { isDark, toggle } = useThemeToggle()
 const { locale, locales, setLocale } = useAppLocale()
 const { state: authState, logout } = useAuth()
 const router = useRouter()
+const appVersion = import.meta.env.VITE_APP_VERSION
 
 async function signOut() {
   try {
@@ -82,8 +83,13 @@ async function signOut() {
         <RouterView />
       </v-container>
 
-      <v-footer class="app-footer text-body-medium text-medium-emphasis">
-        {{ t('app.tagline') }}
+      <v-footer
+        class="flex-column align-center justify-center text-body-medium text-medium-emphasis"
+      >
+        <span>{{ t('app.tagline') }}</span>
+        <span class="text-body-small">
+          {{ t('app.version', { version: appVersion }) }}
+        </span>
       </v-footer>
     </v-main>
   </v-app>
@@ -102,10 +108,6 @@ async function signOut() {
 
 .app-container {
   max-width: 1100px;
-}
-
-.app-footer {
-  justify-content: center;
 }
 
 .language-select {
