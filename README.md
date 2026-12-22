@@ -105,9 +105,18 @@ A catch-all header rule in `.releaserc.json` provides the patch fallback. A push
 containing several commits creates one release using the highest bump; commits
 from an earlier failed release are included in the next attempt.
 
-On the first run, the workflow creates a baseline tag at the current package
-version (`0.0.0`) so the first feature release is `0.1.0` rather than
-semantic-release's default `1.0.0`. The plugins then update the root
+A one-time baseline tag is required so the first feature release is `0.1.0`
+rather than semantic-release's default `1.0.0`. For this repository, create it
+from a local clone with your own Git credentials before pushing the next commit:
+
+```sh
+git tag v0.0.0 8b6bda45408fca0a758a4403d6e718a5e16bec23
+git push origin v0.0.0
+```
+
+`GITHUB_TOKEN` cannot push a tag pointing to an older commit whose workflow
+files differ from `main`, so the workflow does not create this tag itself and
+stops if no version tag exists. The plugins then update the root
 `package.json`, `package-lock.json`, and `CHANGELOG.md`, and commit them directly
 to `main` as `chore(release): <version> [skip ci]`. The workflow tags that bot
 commit as `vX.Y.Z`, creates a GitHub release, and builds the Docker image from

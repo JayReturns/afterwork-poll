@@ -47,14 +47,12 @@ jobs:
 
       - run: npm ci
 
-      - name: Bootstrap version history
-        env:
-          BEFORE_SHA: ${{ github.event.before }}
+      - name: Verify version history
         run: |
           if ! git tag --list 'v[0-9]*' | grep -q .; then
-            version=$(node -p "require('./package.json').version")
-            git tag "v${version}" "$BEFORE_SHA"
-            git push origin "v${version}"
+            echo "No version tag found. Push the baseline tag from a local clone before releasing." >&2
+            echo "See the Releases section in README.md." >&2
+            exit 1
           fi
 
       - name: Run semantic-release
