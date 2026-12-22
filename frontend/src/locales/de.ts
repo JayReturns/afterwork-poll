@@ -17,6 +17,12 @@ const de: MessageSchema = {
     copied: 'Kopiert',
     cancel: 'Abbrechen',
   },
+  auth: {
+    signOut: 'Abmelden',
+    signedInAs: 'Angemeldet als {name}',
+    ssoNotConfigured:
+      'Die Admin-Anmeldung ist auf diesem Server nicht konfiguriert. Setze OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET und OIDC_REDIRECT_URI, um sie zu aktivieren.',
+  },
   home: {
     title: 'Terminumfrage erstellen',
     subtitle: 'Wähle ein paar Termine, teile einen Link und lasse alle abstimmen.',

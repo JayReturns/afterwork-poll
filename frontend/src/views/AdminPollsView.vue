@@ -3,9 +3,11 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, closeOverviewPoll, searchOverviewPolls } from '@/api'
 import type { AdminPollSummary } from '@/api'
+import { useAuth } from '@/composables/useAuth'
 import { formatDateTime } from '@/format'
 
 const { t } = useI18n()
+const { state: authState, ensureLoaded } = useAuth()
 
 const search = ref('')
 const polls = ref<Array<AdminPollSummary>>([])
@@ -14,6 +16,9 @@ const errorMessage = ref('')
 const copiedKey = ref('')
 const closeTarget = ref<AdminPollSummary | null>(null)
 const closing = ref(false)
+
+/** True when the server has no OIDC configuration; the admin area is closed then. */
+const notConfigured = computed(() => authState.value?.configured === false)
 
 // Race-safe server-side search: only the newest request may update the list.
 let requestSequence = 0
@@ -52,7 +57,18 @@ watch(search, () => {
   debounceTimer = setTimeout(load, 300)
 })
 
-onMounted(load)
+onMounted(async () => {
+  try {
+    const auth = await ensureLoaded()
+    if (!auth.configured) {
+      loading.value = false
+      return
+    }
+  } catch {
+    // The auth endpoint is unreachable; load() surfaces the API error.
+  }
+  load()
+})
 
 function voteLink(poll: AdminPollSummary): string {
   return `${window.location.origin}/poll/${poll.id}`
@@ -105,6 +121,7 @@ async function confirmClose() {
       <p role="status" class="visually-hidden">{{ statusText }}</p>
 
       <v-text-field
+        v-if="!notConfigured"
         v-model="search"
         :label="t('adminOverview.searchLabel')"
         :placeholder="t('adminOverview.searchPlaceholder')"
@@ -116,7 +133,7 @@ async function confirmClose() {
       />
 
       <p
-        v-if="!loading && !errorMessage && polls.length > 0"
+        v-if="!notConfigured && !loading && !errorMessage && polls.length > 0"
         aria-hidden="true"
         class="text-body-small text-medium-emphasis mb-4"
       >
@@ -124,10 +141,18 @@ async function confirmClose() {
       </p>
 
       <v-skeleton-loader
-        v-if="loading"
+        v-if="loading && !notConfigured"
         aria-busy="true"
         type="article, article, article"
         class="mx-auto"
+      />
+
+      <v-alert
+        v-else-if="notConfigured"
+        type="warning"
+        variant="tonal"
+        class="mb-4"
+        :text="t('auth.ssoNotConfigured')"
       />
 
       <v-alert

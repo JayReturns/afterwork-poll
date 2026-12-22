@@ -37,6 +37,22 @@ services:
       # CORS_ORIGIN: "https://poll.example.com"
       # Global rate limit per client IP, requests per minute (prod default 300):
       # RATE_LIMIT_MAX: "300"
+      #
+      # Single sign-on for the admin overview (/admin) via Pocket ID (OIDC).
+      # All four OIDC_* values must be set together; without them the admin
+      # overview is closed (503). Create a client in Pocket ID with the
+      # callback URL https://poll.example.com/api/auth/callback and restrict
+      # access on the client's Access tab (Allowed User Groups or All users).
+      # OIDC_ISSUER: "https://id.example.com"
+      # OIDC_CLIENT_ID: "<client-id>"
+      # OIDC_CLIENT_SECRET: "<client-secret>"
+      # OIDC_REDIRECT_URI: "https://poll.example.com/api/auth/callback"
+      # Optional second filter on top of the Pocket ID client access
+      # (comma-separated, matching either list grants access):
+      # ADMIN_ALLOWED_USERS: "alice@example.com,bob@example.com"
+      # ADMIN_ALLOWED_GROUPS: "admins"
+      # Admin session lifetime in hours (default 12, max 168):
+      # ADMIN_SESSION_TTL_HOURS: "12"
     volumes:
       - poll-data:/data # SQLite database lives at /data/polls.db
     healthcheck:

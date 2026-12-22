@@ -140,27 +140,76 @@ export interface AdminPollSummary {
   voteCount: number
 }
 
+export interface AuthUser {
+  name: string
+  email: string
+}
+
+export interface AuthState {
+  /** False when the server has no OIDC configuration; the admin area is closed then. */
+  configured: boolean
+  user: AuthUser | null
+}
+
+export function getAuthState() {
+  return api<AuthState>('/api/auth/me')
+}
+
+export function logout() {
+  return api<{ ok: boolean }>('/api/auth/logout', { method: 'POST', body: '{}' })
+}
+
+/** Full-page redirect to the backend login route, which forwards to Pocket ID. */
+export function redirectToLogin(returnTo: string): void {
+  window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`)
+}
+
+function currentPath(): string {
+  return window.location.pathname + window.location.search
+}
+
 /**
- * Admin overview endpoints. They have no permission check yet, mirroring
- * the backend routes under /api/admin/overview.
+ * Admin overview endpoints. They require an OIDC admin session; a 401 means
+ * the session is missing or expired, so the user is sent to sign in again.
  */
-export function searchOverviewPolls(search: string) {
+export async function searchOverviewPolls(search: string) {
   const params = new URLSearchParams()
   const trimmed = search.trim()
   if (trimmed) {
     params.set('search', trimmed)
   }
   const query = params.size > 0 ? `?${params.toString()}` : ''
-  return api<{ polls: Array<AdminPollSummary> }>(`/api/admin/overview/polls${query}`)
+  try {
+    return await api<{ polls: Array<AdminPollSummary> }>(`/api/admin/overview/polls${query}`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirectToLogin(currentPath())
+    }
+    throw error
+  }
 }
 
-export function getOverviewPollResults(pollId: string) {
-  return api<Results>(`/api/admin/overview/polls/${pollId}/results`)
+export async function getOverviewPollResults(pollId: string) {
+  try {
+    return await api<Results>(`/api/admin/overview/polls/${pollId}/results`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirectToLogin(currentPath())
+    }
+    throw error
+  }
 }
 
-export function closeOverviewPoll(pollId: string) {
-  return api<{ closed: boolean }>(`/api/admin/overview/polls/${pollId}/close`, {
-    method: 'POST',
-    body: '{}',
-  })
+export async function closeOverviewPoll(pollId: string) {
+  try {
+    return await api<{ closed: boolean }>(`/api/admin/overview/polls/${pollId}/close`, {
+      method: 'POST',
+      body: '{}',
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirectToLogin(currentPath())
+    }
+    throw error
+  }
 }

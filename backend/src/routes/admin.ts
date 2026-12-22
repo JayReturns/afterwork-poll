@@ -1,6 +1,15 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { DatabaseSync } from 'node:sqlite'
+import type { AppConfig } from '../config.js'
+import { isAllowed } from '../oidc.js'
+import { adminSessionFromRequest } from '../sessions.js'
 import { buildResults, getPoll } from './polls.js'
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    adminUser?: { sub: string; name: string; email: string }
+  }
+}
 
 export interface AdminPollSummaryDto {
   id: string
@@ -21,15 +30,42 @@ function escapeLike(term: string): string {
 }
 
 /**
- * Admin overview endpoints. These intentionally have NO permission check
- * yet (the overview page is meant to be reachable by URL alone for now).
- * Add an authentication/authorization check here before exposing this
- * on a public deployment.
+ * Admin overview endpoints. Every route requires a valid OIDC admin session
+ * (Pocket ID single sign-on). When SSO is not configured the routes fail
+ * closed with 503 instead of serving the overview without protection.
  */
-export function registerAdminRoutes(app: FastifyInstance, db: DatabaseSync) {
+export function registerAdminRoutes(app: FastifyInstance, db: DatabaseSync, config: AppConfig) {
+  const requireAdmin = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (config.oidc === null) {
+      return reply.code(503).send({ error: 'Admin SSO is not configured on this server.' })
+    }
+    const session = adminSessionFromRequest(request, db)
+    if (session === null) {
+      return reply.code(401).send({ error: 'Sign-in required.' })
+    }
+    if (
+      !isAllowed(config.oidc, {
+        sub: session.userSub,
+        email: session.email,
+        name: session.name,
+        groups: session.groups,
+      })
+    ) {
+      request.log.warn(
+        { userId: session.userSub, ip: request.ip },
+        'admin access denied by allowlist',
+      )
+      return reply.code(403).send({ error: 'You are not allowed to access the admin area.' })
+    }
+    request.adminUser = { sub: session.userSub, name: session.name, email: session.email }
+  }
+
   app.get<{ Querystring: { search?: unknown } }>(
     '/api/admin/overview/polls',
-    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    {
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      preHandler: requireAdmin,
+    },
     async (request) => {
       const raw = request.query.search
       const search = typeof raw === 'string' ? raw.trim().slice(0, MAX_SEARCH_LENGTH) : ''
@@ -69,7 +105,10 @@ export function registerAdminRoutes(app: FastifyInstance, db: DatabaseSync) {
 
   app.get<{ Params: { id: string } }>(
     '/api/admin/overview/polls/:id/results',
-    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    {
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      preHandler: requireAdmin,
+    },
     async (request, reply) => {
       const poll = getPoll(db, request.params.id)
       if (!poll) {
@@ -81,14 +120,21 @@ export function registerAdminRoutes(app: FastifyInstance, db: DatabaseSync) {
 
   app.post<{ Params: { id: string } }>(
     '/api/admin/overview/polls/:id/close',
-    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    {
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      preHandler: requireAdmin,
+    },
     async (request, reply) => {
       const poll = getPoll(db, request.params.id)
       if (!poll) {
         return reply.code(404).send({ error: 'Poll not found.' })
       }
       db.prepare('UPDATE polls SET closed = 1 WHERE id = ?').run(poll.id)
-      request.log.info({ pollId: poll.id, ip: request.ip }, 'poll closed via admin overview')
+      // Pseudonymous sub only, mirroring the data-minimizing audit logs.
+      request.log.info(
+        { pollId: poll.id, ip: request.ip, adminSub: request.adminUser?.sub },
+        'poll closed via admin overview',
+      )
       return { closed: true }
     },
   )

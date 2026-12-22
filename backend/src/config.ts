@@ -1,6 +1,25 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+export interface OidcConfig {
+  /** Pocket ID base URL (the OIDC issuer), e.g. https://id.example.com. */
+  issuer: string
+  clientId: string
+  clientSecret: string
+  /** Public callback URL registered in Pocket ID, e.g. https://poll.example.com/api/auth/callback. */
+  redirectUri: string
+  /**
+   * Extra allowlist of lowercase email addresses. Together with
+   * allowedGroups it restricts who may use the admin area; empty lists
+   * mean every user Pocket ID allows for this client is accepted.
+   */
+  allowedUsers: string[]
+  /** Extra allowlist of Pocket ID group names (matching the groups claim). */
+  allowedGroups: string[]
+  /** Admin session lifetime in hours. */
+  sessionTtlHours: number
+}
+
 export interface AppConfig {
   port: number
   host: string
@@ -16,6 +35,11 @@ export interface AppConfig {
   staticDir: string | null
   /** Trust X-Forwarded-For etc. for client IPs (set when behind a proxy). */
   trustProxy: boolean
+  /**
+   * OIDC single sign-on for the admin overview; null when not configured.
+   * The admin overview fails closed (503) while this is null.
+   */
+  oidc: OidcConfig | null
 }
 
 function readPort(value: string | undefined): number {
@@ -44,6 +68,72 @@ function readBool(value: string | undefined, fallback: boolean): boolean {
   if (value === 'true') return true
   if (value === 'false') return false
   throw new Error(`Invalid boolean value: ${value} (expected "true" or "false")`)
+}
+
+/** Splits a comma-separated env list into trimmed, non-empty entries. */
+function readList(value: string | undefined): string[] {
+  if (value === undefined) {
+    return []
+  }
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+}
+
+/**
+ * Validates an absolute http(s) URL. Plain HTTP is only accepted for
+ * loopback hosts so local development against a local Pocket ID works.
+ */
+function readHttpUrl(value: string, name: string): string {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error(`Invalid ${name}: ${value} (expected an absolute URL)`)
+  }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  if (url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) {
+    return value
+  }
+  throw new Error(`Invalid ${name}: ${value} (expected https://, or http:// on localhost for dev)`)
+}
+
+/**
+ * Reads the optional OIDC configuration. All four connection values must be
+ * set together; a partial configuration fails fast instead of leaving the
+ * admin overview unprotected or unreachable for a subtle reason.
+ */
+function readOidc(env: NodeJS.ProcessEnv): OidcConfig | null {
+  const issuer = env.OIDC_ISSUER?.trim().replace(/\/+$/, '')
+  const clientId = env.OIDC_CLIENT_ID?.trim()
+  const clientSecret = env.OIDC_CLIENT_SECRET
+  const redirectUri = env.OIDC_REDIRECT_URI?.trim()
+  if (!issuer && !clientId && !clientSecret && !redirectUri) {
+    return null
+  }
+  if (!issuer || !clientId || !clientSecret || !redirectUri) {
+    throw new Error(
+      'OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_REDIRECT_URI must all be set together',
+    )
+  }
+  const sessionTtlHours = readPositiveInt(
+    env.ADMIN_SESSION_TTL_HOURS,
+    12,
+    'ADMIN_SESSION_TTL_HOURS',
+  )
+  if (sessionTtlHours > 168) {
+    throw new Error(`Invalid ADMIN_SESSION_TTL_HOURS: ${sessionTtlHours} (maximum is 168)`)
+  }
+  return {
+    issuer: readHttpUrl(issuer, 'OIDC_ISSUER'),
+    clientId,
+    clientSecret,
+    redirectUri: readHttpUrl(redirectUri, 'OIDC_REDIRECT_URI'),
+    allowedUsers: readList(env.ADMIN_ALLOWED_USERS).map((user) => user.toLowerCase()),
+    allowedGroups: readList(env.ADMIN_ALLOWED_GROUPS),
+    sessionTtlHours,
+  }
 }
 
 /**
@@ -76,5 +166,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitMax: readPositiveInt(env.RATE_LIMIT_MAX, isProduction ? 300 : 1000, 'RATE_LIMIT_MAX'),
     staticDir,
     trustProxy: readBool(env.TRUST_PROXY, false),
+    oidc: readOidc(env),
   }
 }

@@ -5,14 +5,17 @@ import { useRoute } from 'vue-router'
 import { ApiError, closeOverviewPoll, getOverviewPollResults } from '@/api'
 import type { Results } from '@/api'
 import ResultsTable from '@/components/ResultsTable.vue'
+import { useAuth } from '@/composables/useAuth'
 
 const { t } = useI18n()
 const route = useRoute()
+const { ensureLoaded } = useAuth()
 const pollId = route.params.id as string
 
 const loading = ref(true)
 const results = ref<Results | null>(null)
 const notFound = ref(false)
+const notConfigured = ref(false)
 const errorMessage = ref('')
 const showCloseDialog = ref(false)
 const closing = ref(false)
@@ -67,7 +70,19 @@ async function copy(link: string, key: string) {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  try {
+    const auth = await ensureLoaded()
+    if (!auth.configured) {
+      notConfigured.value = true
+      loading.value = false
+      return
+    }
+  } catch {
+    // The auth endpoint is unreachable; load() surfaces the API error.
+  }
+  load()
+})
 </script>
 
 <template>
@@ -92,6 +107,15 @@ onMounted(load)
         aria-busy="true"
         type="heading, sentences, article"
         class="mx-auto"
+      />
+
+      <v-alert
+        v-else-if="notConfigured"
+        type="warning"
+        variant="tonal"
+        prominent
+        icon="mdi-shield-lock-outline"
+        :text="t('auth.ssoNotConfigured')"
       />
 
       <v-alert

@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RouterView } from 'vue-router'
+import { RouterView, useRouter } from 'vue-router'
 import { useAppLocale } from '@/composables/useAppLocale'
+import { useAuth } from '@/composables/useAuth'
 import { useThemeToggle } from '@/composables/useThemeToggle'
 
 const { t } = useI18n()
 const { isDark, toggle } = useThemeToggle()
 const { locale, locales, setLocale } = useAppLocale()
+const { state: authState, logout } = useAuth()
+const router = useRouter()
+
+async function signOut() {
+  try {
+    await logout()
+    await router.push('/')
+  } catch {
+    // Keep the current page when the logout request fails.
+  }
+}
 </script>
 
 <template>
@@ -26,6 +38,21 @@ const { locale, locales, setLocale } = useAppLocale()
 
         <v-spacer />
 
+        <span
+          v-if="authState?.user"
+          class="text-body-medium text-medium-emphasis d-none d-md-inline mr-1"
+          :title="t('auth.signedInAs', { name: authState.user.email || authState.user.name })"
+        >
+          {{ authState.user.name }}
+        </span>
+        <v-btn
+          v-if="authState?.user"
+          icon="mdi-logout"
+          variant="text"
+          class="mr-2"
+          :aria-label="t('auth.signOut')"
+          @click="signOut"
+        />
         <v-btn variant="tonal" color="primary" to="/" prepend-icon="mdi-plus" class="mr-2">
           {{ t('app.newPoll') }}
         </v-btn>

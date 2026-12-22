@@ -8,6 +8,7 @@ import staticPlugin from '@fastify/static'
 import type { AppConfig } from './config.js'
 import { migrateAdminTokens, openDatabase } from './db.js'
 import { registerAdminRoutes } from './routes/admin.js'
+import { registerAuthRoutes } from './routes/auth.js'
 import { registerPollRoutes } from './routes/polls.js'
 
 export async function buildApp(config: AppConfig) {
@@ -65,7 +66,8 @@ export async function buildApp(config: AppConfig) {
 
   await app.register(cookie)
   registerPollRoutes(app, db, config)
-registerAdminRoutes(app, db)
+  registerAuthRoutes(app, db, config)
+  registerAdminRoutes(app, db, config)
 
   // Load balancers and uptime checks poll this; never rate-limit it.
   app.get('/health', { config: { rateLimit: false } }, async () => {

@@ -15,6 +15,12 @@ const en = {
     copied: 'Copied',
     cancel: 'Cancel',
   },
+  auth: {
+    signOut: 'Sign out',
+    signedInAs: 'Signed in as {name}',
+    ssoNotConfigured:
+      'Admin sign-in is not configured on this server. Set OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_REDIRECT_URI to enable it.',
+  },
   home: {
     title: 'Create a date poll',
     subtitle: 'Pick a few dates, share one link, and let everyone vote.',

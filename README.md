@@ -45,6 +45,10 @@ Run from the repository root (npm workspaces):
 - **Admin** (`/admin/:pollId/:token`): the creator sees the results at any time
   and can close the poll. A closed poll accepts no further votes and its
   results become visible to everyone.
+- **Admin overview** (`/admin`): searches and manages every poll on the server.
+  It is protected by single sign-on via Pocket ID (OIDC) — see
+  [Single sign-on](#single-sign-on-pocket-id). Without SSO configuration the
+  overview fails closed and is not reachable.
 
 The backend stores everything in a SQLite database (Node's built-in
 `node:sqlite`, no native dependencies). By default it is created at
@@ -52,19 +56,29 @@ The backend stores everything in a SQLite database (Node's built-in
 
 ## API overview
 
-| Method | Route                         | Purpose                              |
-| ------ | ----------------------------- | ------------------------------------ |
-| POST   | `/api/polls`                  | Create a poll                        |
-| GET    | `/api/polls/:id`              | Poll details (title, dates, closed)  |
-| POST   | `/api/polls/:id/votes`        | Cast a vote (name + answers)         |
-| GET    | `/api/polls/:id/results`      | Results (after voting or once closed) |
-| GET    | `/api/admin/polls/:id`        | Results for the creator (Bearer token) |
-| POST   | `/api/admin/polls/:id/close`  | Close the poll (Bearer token)        |
-| GET    | `/health`                     | Liveness/readiness probe             |
+| Method | Route                                   | Purpose                                      |
+| ------ | --------------------------------------- | -------------------------------------------- |
+| POST   | `/api/polls`                            | Create a poll                                |
+| GET    | `/api/polls/:id`                        | Poll details (title, dates, closed)          |
+| POST   | `/api/polls/:id/votes`                  | Cast a vote (name + answers)                 |
+| GET    | `/api/polls/:id/results`                | Results (after voting or once closed)        |
+| GET    | `/api/admin/polls/:id`                  | Results for the creator (Bearer token)       |
+| POST   | `/api/admin/polls/:id/close`            | Close the poll (Bearer token)                |
+| GET    | `/api/auth/me`                          | SSO state: configured + signed-in user       |
+| GET    | `/api/auth/login`                       | Start Pocket ID sign-in (302 redirect)       |
+| GET    | `/api/auth/callback`                    | OIDC callback; creates the admin session     |
+| POST   | `/api/auth/logout`                      | End the admin session                        |
+| GET    | `/api/admin/overview/polls`             | Search all polls (admin session required)    |
+| GET    | `/api/admin/overview/polls/:id/results` | Results for any poll (admin session)         |
+| POST   | `/api/admin/overview/polls/:id/close`   | Close any poll (admin session)               |
+| GET    | `/health`                               | Liveness/readiness probe                     |
 
-Admin routes authenticate with `Authorization: Bearer <adminToken>`. The token
-is never accepted as a URL parameter, so it cannot leak into access logs or
-browser history, and only its SHA-256 hash is stored in the database.
+The per-poll admin routes authenticate with `Authorization: Bearer <adminToken>`.
+The token is never accepted as a URL parameter, so it cannot leak into access
+logs or browser history, and only its SHA-256 hash is stored in the database.
+The admin overview routes (`/api/admin/overview/*`) instead require the OIDC
+admin session cookie issued by `/api/auth/callback`; when SSO is not configured
+they answer `503` (fail closed).
 
 ## Dev workflow
 
@@ -105,9 +119,45 @@ docker run -d -p 3000:3000 -v datepoll-data:/data date-poll
 | `CORS_ORIGIN`    | unset (CORS off)          | Single allowed origin, e.g. `https://poll.example.com`         |
 | `RATE_LIMIT_MAX` | `300` (prod) `/min/IP`    | Global rate limit; write routes have stricter fixed limits     |
 | `TRUST_PROXY`    | `false`                   | `true` behind a reverse proxy (client IPs from `X-Forwarded-For`) |
+| `OIDC_ISSUER`    | unset (SSO off)           | Pocket ID URL (the OIDC issuer), e.g. `https://id.example.com` |
+| `OIDC_CLIENT_ID` | unset                     | Client ID from Pocket ID (all four `OIDC_*` values must be set together) |
+| `OIDC_CLIENT_SECRET` | unset                 | Client secret from Pocket ID                                 |
+| `OIDC_REDIRECT_URI` | unset                  | Public callback URL registered in Pocket ID, e.g. `https://poll.example.com/api/auth/callback` |
+| `ADMIN_ALLOWED_USERS` | unset (no extra filter) | Comma-separated emails; only these users may use the admin overview (case-insensitive) |
+| `ADMIN_ALLOWED_GROUPS` | unset (no extra filter) | Comma-separated Pocket ID group names; members may use the admin overview |
+| `ADMIN_SESSION_TTL_HOURS` | `12`              | Admin session lifetime in hours (maximum 168)          |
 
 Invalid values fail fast at startup. Rate limits per route: poll creation
 10/min, votes 30/min, admin routes 30/min per IP; `/health` is never limited.
+
+### Single sign-on (Pocket ID)
+
+The admin overview (`/admin`) is protected by OpenID Connect against a
+[Pocket ID](https://pocket-id.org) instance. Poll creation and voting stay
+public; the per-poll admin links (`/admin/:pollId/:token`) keep working with
+their secret token as before.
+
+1. In Pocket ID, open **Administration → Clients → Add client**. Enter a name
+   and set the callback URL to `https://poll.example.com/api/auth/callback`
+   (the public URL of this app plus `/api/auth/callback`). Copy the client ID
+   and the client secret (shown once).
+2. On the client's **Access** tab, choose which users may sign in — specific
+   **Allowed User Groups** or **All users**. This is the primary gate.
+3. Configure the app with `OIDC_ISSUER` (your Pocket ID URL, e.g.
+   `https://id.example.com`), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and
+   `OIDC_REDIRECT_URI` (the same callback URL as in step 1).
+
+Visitors to `/admin` are redirected to Pocket ID, sign in with their passkey,
+and return with an httpOnly session cookie. Optionally, `ADMIN_ALLOWED_USERS`
+and/or `ADMIN_ALLOWED_GROUPS` add a second, app-level filter on top of the
+Pocket ID client access (matching either list grants access; both empty means
+every user Pocket ID allows). The filter is re-checked on every request, so
+removing someone takes effect immediately, while Pocket ID side group changes
+apply at the next sign-in (bounded by `ADMIN_SESSION_TTL_HOURS`).
+
+While any `OIDC_*` value is missing the overview is **closed**: the APIs
+return `503` and the page explains that SSO is not configured. Plain `http://`
+issuers are only accepted on loopback addresses for local development.
 
 ### Reverse proxy / TLS
 
@@ -137,6 +187,15 @@ standard itself certifies an organization's management system, not code):
   tokens are migrated on startup), compared in constant time, and transported
   in the `Authorization` header instead of URLs. Session cookies are
   `HttpOnly`, `SameSite=Lax`, `Secure` in production.
+- **A.8.5 / A.5.17 Admin single sign-on** — the admin overview uses the OIDC
+  authorization code flow with PKCE (S256), `state` and `nonce` against Pocket
+  ID; ID tokens are verified against the issuer's JWKS (signature, issuer,
+  audience, expiry, nonce) via the discovery document, which is pinned to the
+  configured issuer. Admin sessions are 256-bit random ids stored only as
+  SHA-256 hashes in SQLite, expire after `ADMIN_SESSION_TTL_HOURS`, and are
+  re-validated (including the optional email/group allowlists) on every
+  request. Post-login redirects are restricted to local paths, login state is
+  single-use, and the overview fails closed (`503`) when SSO is not configured.
 - **A.8.20 / A.8.21 Network security** — security headers via Helmet (CSP,
   HSTS, frame-ancestors `'none'`, `X-Content-Type-Options`), CORS disabled
   unless a single origin is explicitly configured, rate limiting on all
