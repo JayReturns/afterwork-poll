@@ -143,7 +143,7 @@ async function copy(link: string, key: string) {
             </v-col>
             <v-col cols="12" md="5">
               <v-card>
-                <v-card-title class="d-flex align-center">
+                <v-card-title class="text-title-medium">
                   <v-icon icon="mdi-format-list-checks" aria-hidden="true" class="mr-2" />
                   {{ t('home.selectedDates') }}
                 </v-card-title>
