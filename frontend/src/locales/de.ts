@@ -35,7 +35,9 @@ const de: MessageSchema = {
     datesHeading: 'Termine zur Abstimmung',
     datesHint:
       'Klicke auf jeden Tag, den du auswählen möchtest. Klicke einen ausgewählten Tag erneut an, um ihn zu entfernen.',
-    noDates: 'Noch keine Termine. Klicke oben im Kalender auf den ersten Tag.',
+    selectedDates: 'Ausgewählte Termine',
+    removeDate: '{date} entfernen',
+    noDates: 'Noch keine Termine. Klicke im Kalender auf den ersten Tag.',
     datesRequired: 'Füge mindestens einen Termin zur Abstimmung hinzu.',
     createFailed: 'Die Umfrage konnte nicht erstellt werden.',
     create: 'Umfrage erstellen',

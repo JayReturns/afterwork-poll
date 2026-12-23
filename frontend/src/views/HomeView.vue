@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, createPoll } from '@/api'
-import { parseDate, toDateString } from '@/format'
+import { formatDate, parseDate, toDateString } from '@/format'
 
 const { t } = useI18n()
 
@@ -10,6 +10,9 @@ const title = ref('')
 const titleError = ref('')
 const description = ref('')
 const dates = ref<Array<string>>([])
+
+/** Oldest selectable day in local time; the picker disables every day before it. */
+const minDate = toDateString(new Date())
 
 const submitting = ref(false)
 const errorMessage = ref('')
@@ -28,6 +31,10 @@ const pickerDates = computed<Array<Date>>({
     dates.value = [...new Set(value.map(toDateString))].sort()
   },
 })
+
+function removeDate(date: string) {
+  dates.value = dates.value.filter((d) => d !== date)
+}
 
 function onTitleBlur() {
   titleError.value = title.value.trim().length < 1 ? t('home.titleRequired') : ''
@@ -121,20 +128,47 @@ async function copy(link: string, key: string) {
             {{ t('home.datesHint') }}
           </p>
 
-          <!-- Standalone picker: the md3 blueprint styles it as an elevated,
-               rounded MD3 date-picker panel, so it needs no card wrapper. -->
-          <v-date-picker
-            v-model="pickerDates"
-            multiple
-            hide-header
-            show-adjacent-months
-            :first-day-of-week="1"
-            class="mx-auto mb-4"
-          />
-
-          <p v-if="dates.length === 0" class="mt-0 mb-4 text-body-medium text-medium-emphasis">
-            {{ t('home.noDates') }}
-          </p>
+          <v-row class="mb-4">
+            <v-col cols="12" md="7" class="d-flex justify-center align-start">
+              <!-- Standalone picker: the md3 blueprint styles it as an elevated,
+                   rounded MD3 date-picker panel, so it needs no card wrapper. -->
+              <v-date-picker
+                v-model="pickerDates"
+                multiple
+                hide-header
+                show-adjacent-months
+                :first-day-of-week="1"
+                :min="minDate"
+              />
+            </v-col>
+            <v-col cols="12" md="5">
+              <v-card>
+                <v-card-title class="d-flex align-center">
+                  <v-icon icon="mdi-format-list-checks" aria-hidden="true" class="mr-2" />
+                  {{ t('home.selectedDates') }}
+                </v-card-title>
+                <v-card-text
+                  v-if="dates.length === 0"
+                  class="text-body-medium text-medium-emphasis"
+                >
+                  {{ t('home.noDates') }}
+                </v-card-text>
+                <v-list v-else density="compact" bg-color="transparent" class="selected-dates-list">
+                  <v-list-item v-for="date in dates" :key="date" :title="formatDate(date)">
+                    <template #append>
+                      <v-btn
+                        icon="mdi-delete-outline"
+                        variant="text"
+                        size="small"
+                        :aria-label="t('home.removeDate', { date: formatDate(date) })"
+                        @click="removeDate(date)"
+                      />
+                    </template>
+                  </v-list-item>
+                </v-list>
+              </v-card>
+            </v-col>
+          </v-row>
 
           <v-alert
             v-if="errorMessage"
@@ -237,3 +271,13 @@ async function copy(link: string, key: string) {
     </v-col>
   </v-row>
 </template>
+
+<style scoped>
+/* Roughly the calendar panel's height (8 compact rows): longer selections
+   scroll inside the list instead of stretching the page. */
+.selected-dates-list {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+</style>
