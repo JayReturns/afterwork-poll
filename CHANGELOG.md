@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0](https://github.com/JayReturns/afterwork-poll/compare/v0.2.1...v0.3.0) (2026-12-23)
+
+### Features
+
+* disallow past dates and add removable selected-dates list ([0b0ce78](https://github.com/JayReturns/afterwork-poll/commit/0b0ce78d22c62afdaaca7421de37cb0e26625465))
+
 ## [0.2.1](https://github.com/JayReturns/afterwork-poll/compare/v0.2.0...v0.2.1) (2026-12-23)
 
 ### Bug Fixes
