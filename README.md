@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/JayReturns/afterwork-poll/actions/workflows/ci.yml/badge.svg)](https://github.com/JayReturns/afterwork-poll/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/JayReturns/afterwork-poll)](https://github.com/JayReturns/afterwork-poll/blob/main/LICENSE)
-[![Docker pulls](https://ghcr-badge.elias.eu.org/shield/JayReturns/afterwork-poll/afterwork-poll)](https://github.com/JayReturns/afterwork-poll/pkgs/container/afterwork-poll)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D26-339933?logo=nodedotjs)](https://nodejs.org/)
 [![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs)](https://vuejs.org/)
 [![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify)](https://fastify.dev/)
@@ -16,7 +15,8 @@ yes / maybe / no for each date.
 ```
 .
 ├── frontend/   # Vue 3 + Vuetify 4 + Vite + Vue Router (TypeScript)
-└── backend/    # Fastify 5 + node:sqlite (TypeScript)
+├── backend/    # Fastify 5 + node:sqlite (TypeScript)
+└── docker/     # Dockerfiles for both images, nginx config, Compose sample
 ```
 
 ## Commands
@@ -89,63 +89,31 @@ they answer `503` (fail closed).
 - Vuetify is configured in `frontend/src/plugins/vuetify.ts`; components are
   auto-imported by `vite-plugin-vuetify`.
 
-## Releases
-
-Every successful push to `main` creates a release without a release PR. After
-the tests pass, [semantic-release](https://semantic-release.gitbook.io/) analyzes
-commits since the last tag:
-
-| Commits | Version bump |
-| --- | --- |
-| Breaking header (`feat!:`) or `BREAKING CHANGE:` footer | Major |
-| `feat:` | Minor |
-| Anything else, including fixes, chores, and non-conventional messages | Patch |
-
-A catch-all header rule in `.releaserc.json` provides the patch fallback. A push
-containing several commits creates one release using the highest bump; commits
-from an earlier failed release are included in the next attempt.
-
-A one-time baseline tag is required so the first feature release is `0.1.0`
-rather than semantic-release's default `1.0.0`. For this repository, create it
-from a local clone with your own Git credentials before pushing the next commit:
-
-```sh
-git tag v0.0.0 8b6bda45408fca0a758a4403d6e718a5e16bec23
-git push origin v0.0.0
-```
-
-`GITHUB_TOKEN` cannot push a tag pointing to an older commit whose workflow
-files differ from `main`, so the workflow does not create this tag itself and
-stops if no version tag exists. The plugins then update the root
-`package.json`, `package-lock.json`, and `CHANGELOG.md`, and commit them directly
-to `main` as `chore(release): <version> [skip ci]`. The workflow tags that bot
-commit as `vX.Y.Z`, creates a GitHub release, and builds the Docker image from
-the same commit as `X.Y.Z`, `latest`, and its commit SHA.
-
-The small `release/update-git-head.mjs` hook is still required: semantic-release
-captures the tag target before its prepare plugins run, so the hook updates it
-to the bot commit created by `@semantic-release/git`. The workflow verifies the
-tag target before publishing. `[skip ci]` prevents another release run.
-
-Release notes use the Conventional Commits preset. Hidden commit types and
-non-conventional messages can produce a version heading without individual
-bullets, although they still trigger the configured patch release.
-
-The root package version is the single application version shown in the footer;
-the private frontend/backend workspace versions stay at `0.0.0`. Local builds
-use the root package version. Override it with `APP_VERSION=1.2.3 npm run build`
-or `docker build --build-arg APP_VERSION=1.2.3 .`. Manual workflow runs publish
-`<version>-dev.<short-sha>` without creating a release. Release tooling requires
-Node.js 26.13 or newer.
-
-After each release, run `git pull` before making another local commit so your
-next push includes the bot's release commit. GitHub Actions needs permission to
-push directly to `main`; if branch protection blocks the bot, the release fails.
-
 ## Production
 
-Build both workspaces, then run the backend — it serves the built frontend
-and the API from one port:
+The app ships as two Docker images, published to GHCR:
+
+| Image | Contents |
+| --- | --- |
+| `ghcr.io/jayreturns/afterwork-poll-frontend` | Rootless nginx serving the built Vue app; reverse-proxies `/api` and `/health` to the backend |
+| `ghcr.io/jayreturns/afterwork-poll-backend` | The Fastify API as a single bundled file (no `node_modules`), running as a non-root user |
+
+The browser only talks to the frontend, so everything stays same-origin:
+cookies, the OIDC login redirect and CORS need no extra configuration. Run
+both with the sample Compose file:
+
+```sh
+docker compose -f docker/compose.yaml up -d
+```
+
+The app then listens on http://localhost:3000 and the SQLite database lives
+in the `poll-data` volume. `docker/compose.yaml` documents all configuration
+options and contains commented `build:` sections to build the images from
+source instead of pulling them.
+
+Without Docker, run the backend and serve `frontend/dist` with any static
+file server that falls back to `index.html` and proxies `/api` and `/health`
+to the backend — `docker/nginx/` contains a working nginx configuration:
 
 ```sh
 npm run build
@@ -153,25 +121,17 @@ NODE_ENV=production HOST=0.0.0.0 PORT=3000 DB_PATH=/var/lib/datepoll/polls.db \
   node backend/dist/server.js
 ```
 
-Or with Docker:
-
-```sh
-docker build -t date-poll .
-docker run -d -p 3000:3000 -v datepoll-data:/data date-poll
-```
-
 ### Configuration (environment variables)
 
 | Variable         | Default (prod)            | Purpose                                                        |
 | ---------------- | ------------------------- | -------------------------------------------------------------- |
-| `NODE_ENV`       | `development`             | `production` enables secure cookies, static serving, info logs |
+| `NODE_ENV`       | `development`             | `production` enables secure cookies and info logs               |
 | `HOST` / `PORT`  | `127.0.0.1` / `3000`      | Listen address (use `0.0.0.0` in containers)                   |
 | `DB_PATH`        | `data/polls.db`           | SQLite database location                                       |
-| `STATIC_DIR`     | `../frontend/dist` (prod) | Built frontend to serve; unset disables static serving         |
 | `COOKIE_SECURE`  | `true` (prod)             | `Secure` flag on the voted cookie — requires HTTPS             |
 | `CORS_ORIGIN`    | unset (CORS off)          | Single allowed origin, e.g. `https://poll.example.com`         |
 | `RATE_LIMIT_MAX` | `300` (prod) `/min/IP`    | Global rate limit; write routes have stricter fixed limits     |
-| `TRUST_PROXY`    | `false`                   | `true` behind a reverse proxy (client IPs from `X-Forwarded-For`) |
+| `TRUST_PROXY`    | `false`                   | `true` behind a reverse proxy (client IPs from `X-Forwarded-For`); the sample Compose file sets it because the backend sits behind the frontend's nginx |
 | `OIDC_ISSUER`    | unset (SSO off)           | Pocket ID URL (the OIDC issuer), e.g. `https://id.example.com` |
 | `OIDC_CLIENT_ID` | unset                     | Client ID from Pocket ID (all four `OIDC_*` values must be set together) |
 | `OIDC_CLIENT_SECRET` | unset                 | Client secret from Pocket ID                                 |
@@ -214,10 +174,13 @@ issuers are only accepted on loopback addresses for local development.
 
 ### Reverse proxy / TLS
 
-Terminate TLS at a reverse proxy (nginx, Caddy, a cloud load balancer) and set
-`TRUST_PROXY=true` so rate limits and audit logs see real client IPs. HTTPS is
-required for the `Secure` cookie flag; HSTS is emitted by the app
-(`Strict-Transport-Security` header).
+The frontend container already reverse-proxies `/api` and `/health` to the
+backend, so the backend always sits behind a proxy: keep `TRUST_PROXY=true`
+(the sample Compose file sets it) so rate limits and audit logs see real
+client IPs from `X-Forwarded-For`. Terminate TLS in front of the frontend
+container (a reverse proxy, a cloud load balancer, or nginx itself). HTTPS is
+required for the `Secure` cookie flag; HSTS is emitted on both frontend and
+API responses (`Strict-Transport-Security` header).
 
 ### Backups
 
@@ -249,8 +212,9 @@ standard itself certifies an organization's management system, not code):
   re-validated (including the optional email/group allowlists) on every
   request. Post-login redirects are restricted to local paths, login state is
   single-use, and the overview fails closed (`503`) when SSO is not configured.
-- **A.8.20 / A.8.21 Network security** — security headers via Helmet (CSP,
-  HSTS, frame-ancestors `'none'`, `X-Content-Type-Options`), CORS disabled
+- **A.8.20 / A.8.21 Network security** — security headers via Helmet on API
+  responses and via nginx on frontend responses (CSP, HSTS,
+  frame-ancestors `'none'`, `X-Content-Type-Options`), CORS disabled
   unless a single origin is explicitly configured, rate limiting on all
   routes with stricter limits on writes.
 - **A.8.15 / A.8.16 Logging, monitoring** — structured JSON logs with
@@ -262,5 +226,5 @@ standard itself certifies an organization's management system, not code):
   (internals stay in the logs), strict lint preset
   (`@cloudflare/oxlint-config`), dependency audit on install.
 - **A.8.9 / A.8.31 Configuration management, separation of environments** —
-  validated environment configuration that fails fast, one production build
-  served by the backend, Dockerfile with a non-root runtime user.
+  validated environment configuration that fails fast, separate frontend
+  (rootless nginx) and backend (non-root Node.js) images.

@@ -1,6 +1,3 @@
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
-
 export interface OidcConfig {
   /** Pocket ID base URL (the OIDC issuer), e.g. https://id.example.com. */
   issuer: string
@@ -31,8 +28,6 @@ export interface AppConfig {
   cookieSecure: boolean
   /** Global rate limit per client IP, requests per minute. */
   rateLimitMax: number
-  /** Directory with the built frontend; null disables static file serving. */
-  staticDir: string | null
   /** Trust X-Forwarded-For etc. for client IPs (set when behind a proxy). */
   trustProxy: boolean
   /**
@@ -148,14 +143,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`Invalid CORS_ORIGIN: ${corsOrigin} (expected e.g. https://poll.example.com)`)
   }
 
-  // Default static dir points at the sibling frontend build output; in
-  // containers set STATIC_DIR explicitly.
-  const defaultStaticDir = resolve(import.meta.dirname, '../../frontend/dist')
-  const staticDir = env.STATIC_DIR ?? (isProduction ? defaultStaticDir : null)
-  if (staticDir !== null && !existsSync(staticDir)) {
-    throw new Error(`STATIC_DIR does not exist: ${staticDir} (run the frontend build first)`)
-  }
-
   return {
     port: readPort(env.PORT),
     host: env.HOST ?? '127.0.0.1',
@@ -164,7 +151,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigin,
     cookieSecure: readBool(env.COOKIE_SECURE, isProduction),
     rateLimitMax: readPositiveInt(env.RATE_LIMIT_MAX, isProduction ? 300 : 1000, 'RATE_LIMIT_MAX'),
-    staticDir,
     trustProxy: readBool(env.TRUST_PROXY, false),
     oidc: readOidc(env),
   }

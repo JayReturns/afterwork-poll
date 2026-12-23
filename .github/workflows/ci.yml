@@ -83,7 +83,7 @@ jobs:
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
 
   publish:
-    name: Build and push image
+    name: Build and push images (${{ matrix.name }})
     needs: [test, release]
     # Only publish from the main branch or manual runs, never from PRs
     if: >-
@@ -95,6 +95,15 @@ jobs:
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            image: ghcr.io/jayreturns/afterwork-poll-frontend
+            dockerfile: docker/frontend.Dockerfile
+          - name: backend
+            image: ghcr.io/jayreturns/afterwork-poll-backend
+            dockerfile: docker/backend.Dockerfile
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,7 +146,7 @@ jobs:
       - uses: docker/metadata-action@v6
         id: meta
         with:
-          images: ghcr.io/jayreturns/afterwork-poll
+          images: ${{ matrix.image }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=sha-${{ steps.version.outputs.short_sha }}
@@ -149,11 +158,14 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # APP_VERSION is only consumed by the frontend build; the expression
+          # renders an empty line for the backend, which is ignored.
           build-args: |
-            APP_VERSION=${{ steps.version.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ${{ matrix.name == 'frontend' && format('APP_VERSION={0}', steps.version.outputs.version) || '' }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

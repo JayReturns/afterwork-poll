@@ -2,12 +2,11 @@ node_modules
 **/node_modules
 frontend/dist
 backend/dist
-data
+**/data
 .git
 .gitignore
 *.log
 .env
 .env.*
 !.env.example
-Dockerfile
 .dockerignore

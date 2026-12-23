@@ -1,10 +1,8 @@
-import { existsSync } from 'node:fs'
 import fastify from 'fastify'
 import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
-import staticPlugin from '@fastify/static'
 import type { AppConfig } from './config.js'
 import { migrateAdminTokens, openDatabase } from './db.js'
 import { registerAdminRoutes } from './routes/admin.js'
@@ -74,21 +72,6 @@ export async function buildApp(config: AppConfig) {
     db.prepare('SELECT 1').get()
     return { status: 'ok' }
   })
-
-  if (config.staticDir !== null) {
-    if (!existsSync(config.staticDir)) {
-      throw new Error(`STATIC_DIR does not exist: ${config.staticDir}`)
-    }
-    await app.register(staticPlugin, { root: config.staticDir, prefix: '/' })
-    // SPA fallback: client-side routes get index.html, unknown API paths
-    // get a JSON 404.
-    app.setNotFoundHandler((request, reply) => {
-      if (request.method === 'GET' && !request.raw.url?.startsWith('/api')) {
-        return reply.sendFile('index.html')
-      }
-      return reply.code(404).send({ error: 'Not found.' })
-    })
-  }
 
   // Never leak internal error details (SQL messages, stack traces) to clients.
   app.setErrorHandler((error: unknown, request, reply) => {

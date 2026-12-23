@@ -1,0 +1,72 @@
+# Rendered to /etc/nginx/conf.d/default.conf by the image entrypoint
+# (envsubst) at container start, replacing the stock default server.
+# Only the BACKEND_HOST and BACKEND_PORT environment variables are
+# substituted — both have defaults in the Dockerfile. Every other
+# $-variable below is an nginx runtime variable and is left untouched.
+server {
+    # The unprivileged nginx image listens on 8080 and runs as a non-root user.
+    listen 8080;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Keep redirects relative so the container port never leaks into
+    # Location headers, and do not advertise the nginx version.
+    absolute_redirect off;
+    server_tokens off;
+
+    # Compress text responses; fonts and images are already compressed.
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # Docker's embedded DNS: the backend hostname is resolved at request
+    # time, so the frontend starts and keeps working across backend
+    # container recreations (a static proxy_pass would resolve once at
+    # startup and cache the IP). Requires a user-defined Docker network,
+    # which `docker compose` creates automatically.
+    resolver 127.0.0.11 valid=10s;
+
+    set $backend_upstream "http://${BACKEND_HOST}:${BACKEND_PORT}";
+
+    # Vite emits content-hashed files under /assets/: cache them forever.
+    location /assets/ {
+        include /etc/nginx/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # Everything else — above all index.html — is revalidated on every load
+    # so a new deployment takes effect immediately. Unknown paths fall back
+    # to index.html for client-side routing.
+    location / {
+        include /etc/nginx/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Same-origin API proxy: the browser only ever talks to this server, so
+    # cookies, OIDC redirects and CORS behave exactly as with the previous
+    # all-in-one image. The backend sees the real client IP via
+    # X-Forwarded-For (set TRUST_PROXY=true on the backend).
+    location /api/ {
+        proxy_pass $backend_upstream$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Backend health probe, so external monitoring of this port reflects
+    # API and database state, not just nginx.
+    location = /health {
+        proxy_pass $backend_upstream$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

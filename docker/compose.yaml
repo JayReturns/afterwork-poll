@@ -1,8 +1,11 @@
 # Sample Docker Compose setup for Afterwork-Poll (Date Poll).
 #
-# The app runs as a single container: the Fastify backend serves the built
-# Vue frontend and the API on port 3000, with the SQLite database on a
-# named volume mounted at /data.
+# The app runs as two containers on a shared network:
+#   - frontend: nginx serves the built Vue app and reverse-proxies /api and
+#     /health to the backend, so the browser only ever talks to one origin
+#     (cookies, OIDC redirects and CORS behave as before).
+#   - backend: the Fastify API with the SQLite database on a named volume
+#     mounted at /data. It publishes no ports; only the frontend reaches it.
 #
 # Usage from the repository root:
 #   docker compose -f docker/compose.yaml up -d
@@ -11,29 +14,58 @@
 #   docker compose -f docker/compose.yaml down -v       # also delete all polls
 
 services:
-  app:
+  frontend:
     # Published image. To build from source instead, comment out `image:`
     # and uncomment the `build:` section below.
-    image: ghcr.io/jayreturns/afterwork-poll:latest
+    image: ghcr.io/jayreturns/afterwork-poll-frontend:latest
     # build:
-    #   context: ..   # repository root, where the Dockerfile lives
-    #   dockerfile: Dockerfile
-    container_name: afterwork-poll
+    #   context: ..   # repository root, where the Dockerfiles live
+    #   dockerfile: docker/frontend.Dockerfile
+    container_name: afterwork-poll-frontend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3000:8080" # host:container — the unprivileged nginx listens on 8080
     environment:
-      # The image already sets NODE_ENV=production, HOST=0.0.0.0, PORT=3000,
-      # STATIC_DIR=/app/frontend/dist and DB_PATH=/data/polls.db.
+      # Upstream for the /api and /health reverse proxy. These are also the
+      # image defaults; set them explicitly if you rename the backend service.
+      BACKEND_HOST: backend
+      BACKEND_PORT: "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # The frontend serves the SPA on /.
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  backend:
+    # Published image. To build from source instead, comment out `image:`
+    # and uncomment the `build:` section below.
+    image: ghcr.io/jayreturns/afterwork-poll-backend:latest
+    # build:
+    #   context: ..   # repository root, where the Dockerfiles live
+    #   dockerfile: docker/backend.Dockerfile
+    container_name: afterwork-poll-backend
+    restart: unless-stopped
+    # No `ports:` — the API is only reachable through the frontend proxy.
+    expose:
+      - "3000"
+    environment:
+      # The image already sets NODE_ENV=production, HOST=0.0.0.0, PORT=3000
+      # and DB_PATH=/data/polls.db.
       #
       # This sample is plain HTTP, so the Secure cookie flag must be off;
       # otherwise the "already voted" cookie is never stored by browsers.
       # Set it to "true" (or remove the line) behind an HTTPS reverse proxy.
       COOKIE_SECURE: "false"
-      # Set to "true" behind a reverse proxy so rate limits and audit logs
-      # see real client IPs from X-Forwarded-For:
-      # TRUST_PROXY: "true"
-      # Single allowed CORS origin; only needed for cross-origin API calls:
+      # Requests arrive via the frontend's nginx proxy, so trust its
+      # X-Forwarded-For header for rate limits and audit logs:
+      TRUST_PROXY: "true"
+      # Single allowed CORS origin; only needed for cross-origin API calls
+      # that bypass the frontend proxy:
       # CORS_ORIGIN: "https://poll.example.com"
       # Global rate limit per client IP, requests per minute (prod default 300):
       # RATE_LIMIT_MAX: "300"
@@ -43,6 +75,8 @@ services:
       # overview is closed (503). Create a client in Pocket ID with the
       # callback URL https://poll.example.com/api/auth/callback and restrict
       # access on the client's Access tab (Allowed User Groups or All users).
+      # The callback keeps working unchanged: the frontend proxy forwards
+      # /api/auth/* to this service on the same origin.
       # OIDC_ISSUER: "https://id.example.com"
       # OIDC_CLIENT_ID: "<client-id>"
       # OIDC_CLIENT_SECRET: "<client-secret>"
