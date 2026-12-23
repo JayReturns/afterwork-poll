@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1](https://github.com/JayReturns/afterwork-poll/compare/v0.3.0...v0.3.1) (2026-12-23)
+
+### Bug Fixes
+
+* keep the selected-dates card title from being clipped ([df92131](https://github.com/JayReturns/afterwork-poll/commit/df92131b12d6b212ac6b435b7cb203fcb9e4222c))
+
 ## [0.3.0](https://github.com/JayReturns/afterwork-poll/compare/v0.2.1...v0.3.0) (2026-12-23)
 
 ### Features
