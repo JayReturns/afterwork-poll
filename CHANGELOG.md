@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0](https://github.com/JayReturns/afterwork-poll/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+### Features
+
+* split the all-in-one image into frontend and backend images ([4188cc8](https://github.com/JayReturns/afterwork-poll/commit/4188cc8d66dd26ea368640d4145a4b7799343768))
+
+### Bug Fixes
+
+* **frontend:** load the color-scheme init script externally ([e9ffb38](https://github.com/JayReturns/afterwork-poll/commit/e9ffb389b3b2ef5b1863bee8a161d88bf581e835))
+
 ## [0.1.0](https://github.com/JayReturns/afterwork-poll/compare/v0.0.0...v0.1.0) (2026-12-22)
 
 ### Features
