@@ -17,12 +17,12 @@ RUN APP_VERSION="${APP_VERSION}" npm run build --workspace frontend
 
 # ---- Runtime: static files behind nginx (rootless, port 8080) ----
 FROM nginx/nginx-unprivileged:stable-alpine AS runtime
-# --chmod keeps the files readable by the unprivileged nginx user regardless
-# of the file modes in the build context.
-COPY --chmod=644 docker/nginx/security-headers.conf /etc/nginx/security-headers.conf
-# Rendered to /etc/nginx/conf.d/default.conf by the image entrypoint at
-# container start (envsubst), replacing the stock default server.
-COPY --chmod=644 docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+USER root
+# Plain COPYs: permissions are normalized explicitly in the RUN below — the
+# auto-created /etc/nginx/templates directory ended up without execute
+# permission for the unprivileged runtime user.
+COPY docker/nginx/security-headers.conf /etc/nginx/security-headers.conf
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=frontend-build /app/frontend/dist /usr/share/nginx/html
 
 # Upstream for the /api and /health reverse proxy; overridable at runtime.
@@ -30,4 +30,20 @@ COPY --from=frontend-build /app/frontend/dist /usr/share/nginx/html
 ENV BACKEND_HOST=backend \
     BACKEND_PORT=3000
 
+# Normalize permissions for the unprivileged runtime user: the auto-created
+# /etc/nginx/templates directory must be enterable and the files readable —
+# otherwise the entrypoint's template render fails with "Permission denied"
+# and silently keeps the stock config, which answers every /api call with a
+# 404. Then bake the rendered config into the image so the /api and /health
+# proxying is active unconditionally; the entrypoint can still re-render at
+# container start for runtime BACKEND_HOST/PORT overrides, and the baked
+# file stays writable for that re-render (chown nginx).
+RUN chmod 0755 /etc/nginx/templates \
+    && chmod 0644 /etc/nginx/templates/default.conf.template /etc/nginx/security-headers.conf \
+    && envsubst '${BACKEND_HOST} ${BACKEND_PORT}' \
+         < /etc/nginx/templates/default.conf.template \
+         > /etc/nginx/conf.d/default.conf \
+    && chown nginx /etc/nginx/conf.d/default.conf
+
+USER nginx
 EXPOSE 8080
