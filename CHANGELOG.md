@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1](https://github.com/JayReturns/afterwork-poll/compare/v0.2.0...v0.2.1) (2026-12-23)
+
+### Bug Fixes
+
+* **docker:** bake the rendered nginx config into the frontend image ([d4d78cf](https://github.com/JayReturns/afterwork-poll/commit/d4d78cf30ad2a8ffaab29e861cc6d3e9c1cdfbd6))
+
 ## [0.2.0](https://github.com/JayReturns/afterwork-poll/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 ### Features
