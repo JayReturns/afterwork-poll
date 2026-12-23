@@ -6,12 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <title>Date Poll</title>
-    <script>
-      try {
-        document.querySelector('meta[name="color-scheme"]').content =
-          localStorage.getItem('color-scheme') ?? 'light dark'
-      } catch {}
-    </script>
+    <!-- External and parser-blocking on purpose: the production CSP
+         (script-src 'self') forbids inline scripts, and this must run before
+         first paint. Do not inline it or add type="module", async or defer. -->
+    <script src="/color-scheme-init.js"></script>
   </head>
   <body>
     <div id="app"></div>

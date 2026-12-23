@@ -1,7 +1,8 @@
 /* Theme: the <meta name="color-scheme"> is the source of truth for native UI
    surfaces. The base declaration follows the system preference; an explicit
-   override pins the scheme. The inline script in index.html sets the meta
-   before first paint to avoid a flash of the wrong scheme. */
+   override pins the scheme. The parser-blocking script referenced in
+   index.html (/color-scheme-init.js) sets the meta before first paint to
+   avoid a flash of the wrong scheme. */
 :root {
   color-scheme: light dark;
 
